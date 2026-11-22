@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Land Before the Server Farm</title>
+<meta name="description" content="What the ground beneath 132 mapped U.S. data-center campuses was before it became developed, 1985–2024.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="story.css?v=12">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#story" data-tab="story">Land before the server farm</a>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="story" aria-selected="true">Story</button>
+    <button role="tab" data-tab="map" aria-selected="false">Map</button>
+    <button role="tab" data-tab="methods" aria-selected="false">Methods</button>
+  </nav>
+</header>
+
+<!-- ============================ STORY ============================ -->
+<main id="story" class="panel" role="tabpanel">
+  <section class="hero">
+    <p class="kicker">Data infrastructure · Land cover · 1985–2024</p>
+    <h1>Server farms are built on farms.</h1>
+    <p class="dek">Annual satellite land-cover records show what each 30-metre cell of ground beneath 132 mapped U.S. data-center campuses was before it became developed. Most often, it was farmland.</p>
+    <dl class="meta">
+      <div><dt>Published</dt><dd>November 2026</dd></div>
+      <div><dt>Scope</dt><dd>132 mapped campuses, contiguous U.S.</dd></div>
+      <div><dt>Category</dt><dd>Interactive map, land cover, data infrastructure</dd></div>
+      <div><dt>By</dt><dd>Eric Liu · GSAPP, GIS for Design Practices</dd></div>
+    </dl>
+    <p class="scrollcue">Scroll ↓</p>
+  </section>
+
+  <div class="scrolly">
+    <div class="stage" id="stage">
+      <div id="storymap" class="map"></div>
+      <div class="veil" id="veil"></div>
+      <canvas id="dots"></canvas>
+      <div class="legend" id="storylegend"></div>
+      <div class="timeline" id="timeline" hidden>
+        <button id="play" aria-label="Play timeline">▶</button>
+        <input id="year" type="range" min="1985" max="2024" step="1" value="2024" aria-label="Year">
+        <output id="yearout">2024</output>
+      </div>
+    </div>
+
+    <div class="steps">
+      <article class="step" data-step="grid">
+        <p class="num">01 — What was here</p>
+        <h2>5,568 hectares, as 1,000 dots</h2>
+        <p>Together the mapped campuses cover <b>5,568 ha</b>. Each dot is <b id="haPerDot">5.57</b> ha, about eight soccer pitches. Every dot is a real 30 m cell drawn from the record, coloured by what that ground was before it was persistently classified as developed.</p>
+      </article>
+
+      <article class="step" data-step="farm">
+        <h2>One hectare in three was farmland</h2>
+        <p><span class="sw farm"></span><b>1,828 ha, 32.8%</b> of all sampled campus land, was pasture, hay or crops immediately before it turned developed. That is three and a half times the woodland share.</p>
+      </article>
+
+      <article class="step" data-step="wood">
+        <h2>Woodland adds another 9.3%</h2>
+        <p><span class="sw wood"></span>Farmland and woodland together account for <b>42%</b> of campus land.</p>
+        <p class="small"><span class="sw other"></span>13.6% passed through other cover, often bare ground during construction. <span class="sw dev85"></span>5.1% was already developed in 1985. <span class="sw open"></span>39.2% is not yet confirmed developed, or changed too recently to classify.</p>
+      </article>
+
+      <article class="step" data-step="fly">
+        <p class="num">02 — Where</p>
+        <h2>Each dot returns to where it was sampled</h2>
+        <p>The dots are not spread evenly. They cluster in a handful of places, and most of those places are in farm country.</p>
+      </article>
+
+      <article class="step" data-step="where">
+        <h2>Conversion is concentrated</h2>
+        <p>Circles show farmland and woodland converted beneath campuses in each 50 km cell. The five largest cells hold <b>45%</b> of all converted land.</p>
+        <ol class="rank" id="rank"></ol>
+      </article>
+
+      <article class="step" data-step="r:31_38">
+        <p class="num">03 — Loudoun &amp; Prince William, Virginia</p>
+        <h2>“Data Center Alley” was pasture</h2>
+        <p data-fill="31_38"></p>
+        <p>This is the region with the most woodland conversion among the top five. Drag the timeline to see each cell change from its prior cover to developed.</p>
+        <figure class="bars" data-bars="31_38"></figure>
+      </article>
+
+      <article class="step" data-step="r:4_41">
+        <p class="num">04 — Altoona, Iowa</p>
+        <h2>One campus, 217 ha of cropland</h2>
+        <p data-fill="4_41"></p>
+        <p>Meta’s Altoona campus is the largest single footprint in the inventory, at 248 ha. Almost none of it was woodland: this is a story of row crops, not forests.</p>
+        <figure class="bars" data-bars="4_41"></figure>
+      </article>
+
+      <article class="step" data-step="r:-1_40">
+        <p class="num">05 — Sarpy &amp; Douglas Counties, Nebraska</p>
+        <h2>Conversion still underway</h2>
+        <p data-fill="-1_40"></p>
+        <p>Meta’s Sarpy campus grew in three phases, first classified as developed around 2017, 2019 and 2021. An unnamed 200 ha campus in Douglas County is still mostly unresolved in the record. This is farmland partway through conversion.</p>
+        <figure class="bars" data-bars="-1_40"></figure>
+      </article>
+
+      <article class="step" data-step="pasture">
+        <p class="num">06 — Two kinds of farmland</p>
+        <h2>Pasture in Virginia, row crops in the Midwest</h2>
+        <p>“Farmland” combines two land-cover classes. In the year before development, <span class="sw pasture"></span><b id="allPasture">342 ha</b> of campus land was pasture or hay and <span class="sw farm"></span><b id="allCrops">1,467 ha</b> was cultivated crops. The split depends on place:</p>
+        <figure class="split" id="split"></figure>
+        <p>Hayfields and pastures are grassland habitat for species such as eastern meadowlark, bobolink and grasshopper sparrow. Grassland birds are the North American group that has declined most since 1970 (Rosenberg et al., 2019). Row crops support far fewer of them. In Northern Virginia, data centres replaced grassland habitat; in the Midwest, they mostly replaced cropland.</p>
+        <p class="small">This shows the type of habitat removed, not birds counted. Confirming use by grassland species would need eBird Status &amp; Trends or Breeding Bird Survey data, and verified construction dates.</p>
+      </article>
+
+      <article class="step" data-step="end">
+        <h2>Explore all 132 campuses</h2>
+        <p>Open the map to look through every campus, its prior cover and the year it changed.</p>
+        <button class="cta" data-tab="map">Open the map →</button>
+        <p class="small">The first developed-cover year is not a construction date, and cover change under a campus does not prove the campus caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
+      </article>
+    </div>
+  </div>
+  <footer class="credits">USGS Annual NLCD C1V1, 1985–2024 · PNNL/IM3 Data Center Atlas / © OpenStreetMap contributors (ODbL) · Basemap © OpenFreeMap, OpenMapTiles · Imagery © Esri, Maxar, Earthstar Geographics</footer>
+</main>
+
+<!-- ============================ MAP ============================ -->
+<section id="map" class="panel" role="tabpanel" hidden>
+  <div class="explorer">
+    <aside class="side">
+      <h2>All mapped campuses</h2>
+      <p class="small">Colour shows each 30 m cell’s cover before it became developed. Cells turn dark once the timeline passes the year they were first classified as developed.</p>
+      <div class="ctrl">
+        <label class="switch"><input type="checkbox" id="sat"> Satellite imagery</label>
+        <label class="switch"><input type="checkbox" id="timelineOn"> Show conversion over time</label>
+        <div class="timeline inline" id="mtimeline" hidden>
+          <button id="mplay" aria-label="Play timeline">▶</button>
+          <input id="myear" type="range" min="1985" max="2024" step="1" value="2024" aria-label="Year">
+          <output id="myearout">2024</output>
+        </div>
+      </div>
+      <div class="legend static" id="maplegend"></div>
+      <input type="search" id="q" placeholder="Search campus, county or state">
+      <p class="small" id="count"></p>
+      <ul class="list" id="list"></ul>
+    </aside>
+    <div id="explore" class="map"></div>
+  </div>
+</section>
+
+<!-- ============================ METHODS ============================ -->
+<section id="methods" class="panel prose" role="tabpanel" hidden>
+  <h2>Methods and limits</h2>
+  <p><b>Campuses.</b> The PNNL/IM3 Data Center Atlas, derived from OpenStreetMap, contains 135 campus polygons in the contiguous U.S. Three of them repeat, which leaves 132 unique campuses. This is the mapped inventory, not a census of every U.S. facility. Buildings and point-only records are excluded.</p>
+  <p><b>Land cover.</b> USGS Annual NLCD Collection 1 v1, 1985–2024, at native 30 m resolution. 61,862 unique cells have centres inside campus polygons (≈5,567.58 ha). Each cell keeps its full 40-year annual history.</p>
+  <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 20 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (11.25 ha) is counted as farmland. Developed includes developed open space.</p>
+  <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (865 ha provisional), are grouped as unresolved.</p>
+  <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
+  <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a campus today does not establish that the campus caused it.</p>
+  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>.</p>
+</section>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="story.js?v=12"></script>
+</body>
+</html>
