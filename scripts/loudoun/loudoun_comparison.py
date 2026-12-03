@@ -112,12 +112,12 @@ def read_year(url: str, window: Window, path: Path) -> np.ndarray:
             time.sleep(2)
 
 
-def nlcd_window(bounds_4326, workers: int):
+def nlcd_window(uses: gpd.GeoDataFrame, workers: int):
     first = entries("LndCov")[1985]
     with rasterio.Env(**ENV), rasterio.open(first) as ds:
         crs, transform = ds.crs, ds.transform
-        b = gpd.GeoSeries.from_xy([bounds_4326[0], bounds_4326[2]], [bounds_4326[1], bounds_4326[3]], crs=4326).to_crs(crs)
-        xmin, xmax = sorted(b.x); ymin, ymax = sorted(b.y)
+        # project the geometries, not two bbox corners: Albers rotates a lon/lat box, which clipped the west edge
+        xmin, ymin, xmax, ymax = uses.to_crs(crs).total_bounds
         win = from_bounds(xmin - 600, ymin - 600, xmax + 600, ymax + 600, transform).round_offsets().round_lengths()
         wtransform = ds.window_transform(win)
     cache = RAW / "nlcd_window"; cache.mkdir(parents=True, exist_ok=True)
@@ -141,7 +141,7 @@ def main(workers: int):
     OUT.mkdir(parents=True, exist_ok=True)
     uses = land_uses()
     print(uses.groupby("use").agg(n=("unit_id", "size"), acres=("acres", "sum")), flush=True)
-    lc, imp85, imp24, crs, tr = nlcd_window(uses.total_bounds, workers)
+    lc, imp85, imp24, crs, tr = nlcd_window(uses, workers)
     print("window", lc.shape, flush=True)
 
     m = trajectory_metrics(lc, YEARS, persistence=3)

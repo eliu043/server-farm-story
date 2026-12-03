@@ -189,7 +189,7 @@
       stopPlay();
       const isRegion = step.startsWith("r:");
       const isPasture = step === "pasture";
-      const isLou = step === "sprawl" || step === "sealed";
+      const isLou = step === "sprawl" || step === "sealed" || step === "yield";
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
       if (step === "sealed") flipFrames(true);
@@ -236,7 +236,7 @@
           <div><span class="sw farm" style="border-radius:1px"></span>${LABEL.crops}</div>
           <div><span class="sw" style="background:#fff;border:1px solid #bbb;border-radius:1px"></span>${LABEL.rest}</div>`;
       } else if (isLou) {
-        veil.style.opacity = step === "sealed" ? 0.92 : 0;
+        veil.style.opacity = step === "sealed" ? 0.92 : step === "yield" ? 0.55 : 0;
         dotsLayer.to({ t: 1, show: [], alpha: 0 });
         map.fitBounds(louB, { padding: storyPadding(30), duration: 2000, essential: true });
         legend.innerHTML = step === "sealed" ? "" : `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>Data-center parcels</div>
@@ -379,6 +379,7 @@
       return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar">${parts.map(([k, c]) =>
         `<span title="${k} ${fmt(h[k])} ha" style="width:${100 * h[k] / t}%;background:${c}"></span>`).join("")}</span><b>${Math.round(U[u].farmland_share_of_converted)}%</b></div>`;
     }).join("") + `<div class="key">${parts.map(([, c, l]) => `<span><span class="sw" style="background:${c};border-radius:1px"></span>${l}</span>`).join("")}<span>· right: farmland share</span></div>`;
+    initYield(D);
     document.getElementById("cmpImp").innerHTML = order.map(u => {
       const v = U[u].impervious_2024_mean_converted;
       return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar"><span style="width:${v}%;background:${USE_COL()[u]}"></span></span><b>${Math.round(v)}%</b></div>`;
@@ -393,6 +394,22 @@
         <figcaption><span class="sw" style="background:${USE_COL()[u]};border-radius:1px"></span>${USE_LABEL[u].replace(/s$/, "")}${f.note ? `<span class="note">${f.note}</span>` : ""}</figcaption></figure>`;
     }).join("");
     document.getElementById("flip").addEventListener("click", () => flipFrames());
+  }
+  function initYield(D) {
+    const Y = D.lou.yields, el = document.getElementById("cmpYield");
+    if (!Y || !el) return;
+    const order = ["data_center", "warehouse", "suburb"], k$ = v => "$" + Math.round(v / 1000) + "k";
+    const max = Y.data_center.total_property_tax_per_ha;
+    const taxRows = order.map(u => {
+      const re = Y[u].real_property_tax_per_ha, tot = Y[u].total_property_tax_per_ha || re;
+      return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar">
+        <span style="width:${100 * re / max}%;background:${USE_COL()[u]}" title="Real property"></span>${tot > re ? `<span style="width:${100 * (tot - re) / max}%;background:${USE_COL()[u]};opacity:.4" title="Computer equipment"></span>` : ""}
+        </span><b>${k$(tot)}</b></div>`;
+    }).join("");
+    const covRows = order.map(u => `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar"><span style="width:${Y[u].bldg_coverage_pct}%;background:${USE_COL()[u]}"></span></span><b>${Math.round(Y[u].bldg_coverage_pct)}%</b></div>`).join("");
+    el.innerHTML = `<div class="key"><span>Property tax per hectare per year</span></div>${taxRows}
+      <div class="key"><span><span class="sw" style="background:var(--dc);border-radius:1px"></span>real property</span><span><span class="sw" style="background:var(--dc);opacity:.4;border-radius:1px"></span>data-center computer equipment</span></div>
+      <div class="key" style="margin-top:8px"><span>Share of land under a roof (county building outlines)</span></div>${covRows}`;
   }
   let showLater = true, flipTimer = null;
   function flipFrames(auto) {

@@ -179,9 +179,11 @@ def main() -> None:
         keep = ["units", "cells_ha", "converted_ha", "class_ha", "farmland_share_of_converted",
                 "pasture_share_of_farmland", "median_first_year", "impervious_2024_mean_converted",
                 "impervious_ge75_pct_converted", "housing_units"]
+        yields = json.loads((lou / "yields.json").read_text()) if (lou / "yields.json").exists() else None
         (OUT / "loudoun.json").write_text(json.dumps(dict(
             as_of=comp["land_use_as_of"], classes=comp["classes"],
-            uses={u: {k: r[k] for k in keep} for u, r in comp["uses"].items()}), indent=1))
+            uses={u: {k: r[k] for k in keep} for u, r in comp["uses"].items()},
+            yields=yields["uses"] if yields else None), indent=1))
         lu = gpd.read_file(lou / "loudoun_uses.geojson").to_crs(5070)
         lu["geometry"] = lu.geometry.simplify(3)
         lu = lu.dissolve(by="use", as_index=False)[["use", "geometry"]].to_crs(4326)
