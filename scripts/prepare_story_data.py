@@ -172,6 +172,22 @@ def main() -> None:
         classes=classes, regions=story, years=[1985, 2024],
     ), indent=1))
 
+    # ---- Loudoun three-way comparison (src/loudoun_comparison.py outputs) ----
+    lou = ROOT / "data/processed/loudoun"
+    if (lou / "comparison.json").exists():
+        comp = json.loads((lou / "comparison.json").read_text())
+        keep = ["units", "cells_ha", "converted_ha", "class_ha", "farmland_share_of_converted",
+                "pasture_share_of_farmland", "median_first_year", "impervious_2024_mean_converted",
+                "impervious_ge75_pct_converted", "housing_units"]
+        (OUT / "loudoun.json").write_text(json.dumps(dict(
+            as_of=comp["land_use_as_of"], classes=comp["classes"],
+            uses={u: {k: r[k] for k in keep} for u, r in comp["uses"].items()}), indent=1))
+        lu = gpd.read_file(lou / "loudoun_uses.geojson").to_crs(5070)
+        lu["geometry"] = lu.geometry.simplify(3)
+        lu = lu.dissolve(by="use", as_index=False)[["use", "geometry"]].to_crs(4326)
+        lu["geometry"] = lu.geometry.apply(lambda g: rnd(g, 5))
+        (OUT / "loudoun_uses.geojson").write_text(lu.to_json(drop_id=True, separators=(",", ":")))
+
     for f in sorted(OUT.iterdir()):
         print(f"{f.name:20s} {f.stat().st_size/1024:8.1f} KB")
     print(json.dumps(classes, indent=1))

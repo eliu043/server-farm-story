@@ -2,7 +2,7 @@
 (() => {
   const CLS = ["farm", "wood", "other", "dev85", "open"];
   const css = getComputedStyle(document.documentElement);
-  const COL = Object.fromEntries(CLS.concat("dev", "pasture").map(k => [k, css.getPropertyValue("--" + k).trim()]));
+  const COL = Object.fromEntries(CLS.concat("dev", "pasture", "dc", "wh", "sub").map(k => [k, css.getPropertyValue("--" + k).trim()]));
   const LABEL = {
     farm: "Farmland before development", wood: "Woodland before development",
     other: "Other cover before development", dev85: "Already developed by 1985",
@@ -40,8 +40,9 @@
   Promise.all([
     load("data/story.json"), load("data/dots.json"), load("data/cells.geojson"),
     load("data/campuses.geojson"), load("data/regions.geojson"),
-  ]).then(([story, dots, cells, campuses, regions]) => {
-    const D = { story, dots, cells, campuses, regions };
+    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -166,8 +167,15 @@
     };
     document.getElementById("play").addEventListener("click", () => playTimer ? stopPlay() : play());
 
+    initCompare(D);
+    const frameBox = document.getElementById("frames");
+    const louB = bbox2(D.louUses);
+
     map.on("load", () => {
       addData(map, D);
+      map.addSource("lou", { type: "geojson", data: D.louUses });
+      map.addLayer({ id: "lou", type: "fill", source: "lou",
+        paint: { "fill-color": ["match", ["get", "use"], "data_center", COL.dc, "warehouse", COL.wh, COL.sub], "fill-opacity": 0 } });
       ["cells", "campus-line", "regions"].forEach(id => setOpacity(map, id, 0));
       campusPopup(map);
       ready = true;
@@ -181,6 +189,10 @@
       stopPlay();
       const isRegion = step.startsWith("r:");
       const isPasture = step === "pasture";
+      const isLou = step === "sprawl" || step === "sealed";
+      setOpacity(map, "lou", isLou ? 1 : 0);
+      frameBox.hidden = step !== "sealed";
+      if (step === "sealed") flipFrames(true);
       tl.hidden = !isRegion;
       map.setLayoutProperty("sat", "visibility", isRegion || isPasture ? "visible" : "none");
       labelsOnImagery(map, isRegion || isPasture);
@@ -223,6 +235,13 @@
         legend.innerHTML = `<div><span class="sw pasture" style="border-radius:1px"></span>${LABEL.pasture}</div>
           <div><span class="sw farm" style="border-radius:1px"></span>${LABEL.crops}</div>
           <div><span class="sw" style="background:#fff;border:1px solid #bbb;border-radius:1px"></span>${LABEL.rest}</div>`;
+      } else if (isLou) {
+        veil.style.opacity = step === "sealed" ? 0.92 : 0;
+        dotsLayer.to({ t: 1, show: [], alpha: 0 });
+        map.fitBounds(louB, { padding: storyPadding(30), duration: 2000, essential: true });
+        legend.innerHTML = step === "sealed" ? "" : `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>Data-center parcels</div>
+          <div><span class="sw" style="background:${COL.wh};border-radius:1px"></span>Light industrial / flex (warehouses)</div>
+          <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Subdivisions, ≥ 1 home per acre</div>`;
       } else if (step === "end") {
         veil.style.opacity = 0.2;
         map.fitBounds(US, { padding: storyPadding(), duration: 1500 });
@@ -266,7 +285,7 @@
   function setOpacity(map, id, v) {
     const type = map.getLayer(id).type;
     const prop = { fill: "fill-opacity", line: "line-opacity", circle: "circle-opacity", raster: "raster-opacity" }[type];
-    const base = id === "cells" ? opacityExpr : id === "regions" ? 0.55 : id === "campus-line" ? 0.9 : 1;
+    const base = id === "cells" ? opacityExpr : id === "regions" ? 0.55 : id === "campus-line" ? 0.9 : id === "lou" ? 0.8 : 1;
     map.setPaintProperty(id, prop, v ? base : 0);
     if (type === "circle") map.setPaintProperty(id, "circle-stroke-opacity", v ? 1 : 0);
   }
@@ -347,6 +366,52 @@
     map.on("move", () => { if (st.to > 0 || st.from > 0) kick(); });
     layout();
     return { to, layout };
+  }
+
+  /* ---------------------------------------------- Loudoun three-way comparison */
+  const USE_LABEL = { data_center: "Data centers", warehouse: "Warehouses", suburb: "Subdivisions" };
+  const USE_COL = () => ({ data_center: COL.dc, warehouse: COL.wh, suburb: COL.sub });
+  function initCompare(D) {
+    const U = D.lou.uses, order = ["data_center", "warehouse", "suburb"];
+    const parts = [["pasture", COL.pasture, "Pasture/hay"], ["crops", COL.farm, "Crops"], ["woodland", COL.wood, "Woodland"], ["other", COL.other, "Other"]];
+    document.getElementById("cmpPrior").innerHTML = order.map(u => {
+      const h = U[u].class_ha, t = parts.reduce((a, [k]) => a + h[k], 0);
+      return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar">${parts.map(([k, c]) =>
+        `<span title="${k} ${fmt(h[k])} ha" style="width:${100 * h[k] / t}%;background:${c}"></span>`).join("")}</span><b>${Math.round(U[u].farmland_share_of_converted)}%</b></div>`;
+    }).join("") + `<div class="key">${parts.map(([, c, l]) => `<span><span class="sw" style="background:${c};border-radius:1px"></span>${l}</span>`).join("")}<span>· right: farmland share</span></div>`;
+    document.getElementById("cmpImp").innerHTML = order.map(u => {
+      const v = U[u].impervious_2024_mean_converted;
+      return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar"><span style="width:${v}%;background:${USE_COL()[u]}"></span></span><b>${Math.round(v)}%</b></div>`;
+    }).join("") + `<div class="key"><span>Mean impervious cover of converted land, 2024 (0–100%)</span></div>`;
+    const grid = document.getElementById("framesGrid");
+    const byUse = Object.fromEntries(D.frames.map(f => [f.use, f]));
+    grid.innerHTML = order.filter(u => byUse[u]).map(u => {
+      const f = byUse[u], ys = Object.keys(f.images).sort();
+      const bar = 500 / f.size_m * 100;
+      return `<figure><div class="pic">${ys.map((y, i) => `<img src="img/${f.images[y]}" alt="${USE_LABEL[u]} site, ${y}" data-y="${i}" style="opacity:${i ? 1 : 0}">`).join("")}
+        <span class="yr" data-y0="${ys[0]}" data-y1="${ys[1]}">${ys[1]}</span><span class="scale" style="width:${bar}%"><i></i>500 m</span></div>
+        <figcaption><span class="sw" style="background:${USE_COL()[u]};border-radius:1px"></span>${USE_LABEL[u].replace(/s$/, "")}</figcaption></figure>`;
+    }).join("");
+    document.getElementById("flip").addEventListener("click", () => flipFrames());
+  }
+  let showLater = true, flipTimer = null;
+  function flipFrames(auto) {
+    clearTimeout(flipTimer);
+    if (auto) { showLater = true; setFrames(); flipTimer = setTimeout(() => { showLater = false; setFrames();
+      flipTimer = setTimeout(() => { showLater = true; setFrames(); }, 2200); }, 900); return; }
+    showLater = !showLater; setFrames();
+  }
+  function setFrames() {
+    document.querySelectorAll("#framesGrid img").forEach(img => img.style.opacity = (img.dataset.y === "1") === showLater ? 1 : 0);
+    document.querySelectorAll("#framesGrid .yr").forEach(el => el.textContent = showLater ? el.dataset.y1 : el.dataset.y0);
+    const b = document.querySelector("#framesGrid .yr");
+    document.getElementById("flip").textContent = "Show " + (showLater ? b?.dataset.y0 : b?.dataset.y1);
+  }
+  function bbox2(fc) {
+    let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+    const walk = c => typeof c[0] === "number" ? (x0 = Math.min(x0, c[0]), y0 = Math.min(y0, c[1]), x1 = Math.max(x1, c[0]), y1 = Math.max(y1, c[1])) : c.forEach(walk);
+    fc.features.forEach(f => walk(f.geometry.coordinates));
+    return [[x0, y0], [x1, y1]];
   }
 
   /* -------------------------------------------------------------- explorer */

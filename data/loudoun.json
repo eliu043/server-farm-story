@@ -1,0 +1,70 @@
+{
+ "as_of": "2025-07-01",
+ "classes": [
+  "pasture",
+  "crops",
+  "woodland",
+  "other",
+  "dev1985",
+  "unresolved"
+ ],
+ "uses": {
+  "data_center": {
+   "units": 122,
+   "cells_ha": 1514.1,
+   "converted_ha": 1004.6,
+   "class_ha": {
+    "pasture": 402.4,
+    "crops": 166.4,
+    "woodland": 390.9,
+    "other": 44.9,
+    "dev1985": 90.6,
+    "unresolved": 418.9
+   },
+   "farmland_share_of_converted": 56.6,
+   "pasture_share_of_farmland": 70.7,
+   "median_first_year": 2016,
+   "impervious_2024_mean_converted": 63.7,
+   "impervious_ge75_pct_converted": 44.3,
+   "housing_units": null
+  },
+  "warehouse": {
+   "units": 463,
+   "cells_ha": 946.5,
+   "converted_ha": 620.5,
+   "class_ha": {
+    "pasture": 191.4,
+    "crops": 51.2,
+    "woodland": 285.3,
+    "other": 92.6,
+    "dev1985": 267.9,
+    "unresolved": 58.0
+   },
+   "farmland_share_of_converted": 39.1,
+   "pasture_share_of_farmland": 78.9,
+   "median_first_year": 2001,
+   "impervious_2024_mean_converted": 66.4,
+   "impervious_ge75_pct_converted": 41.8,
+   "housing_units": null
+  },
+  "suburb": {
+   "units": 338,
+   "cells_ha": 7351.8,
+   "converted_ha": 5474.1,
+   "class_ha": {
+    "pasture": 2497.8,
+    "crops": 683.2,
+    "woodland": 2138.6,
+    "other": 154.5,
+    "dev1985": 942.2,
+    "unresolved": 935.5
+   },
+   "farmland_share_of_converted": 58.1,
+   "pasture_share_of_farmland": 78.5,
+   "median_first_year": 2004,
+   "impervious_2024_mean_converted": 42.7,
+   "impervious_ge75_pct_converted": 2.6,
+   "housing_units": 67699
+  }
+ }
+}

@@ -1,0 +1,44 @@
+[
+ {
+  "use": "data_center",
+  "unit_id": "235297431000",
+  "center": [
+   -77.56031,
+   39.06801
+  ],
+  "size_m": 1200,
+  "images": {
+   "2012": "data_center_2012.jpg",
+   "2025": "data_center_2025.jpg"
+  },
+  "acres": 311.4
+ },
+ {
+  "use": "warehouse",
+  "unit_id": "122407896000",
+  "center": [
+   -77.49434,
+   38.98397
+  ],
+  "size_m": 1200,
+  "images": {
+   "2012": "warehouse_2012.jpg",
+   "2025": "warehouse_2025.jpg"
+  },
+  "acres": 20.3
+ },
+ {
+  "use": "suburb",
+  "unit_id": "WESTBURY GLEN",
+  "center": [
+   -77.59031,
+   38.96082
+  ],
+  "size_m": 1200,
+  "images": {
+   "2012": "suburb_2012.jpg",
+   "2025": "suburb_2025.jpg"
+  },
+  "acres": 110.1
+ }
+]

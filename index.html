@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 132 mapped U.S. data-center campuses was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=12">
+<link rel="stylesheet" href="story.css?v=14">
 </head>
 <body>
 <header class="topbar">
@@ -38,6 +38,10 @@
       <div id="storymap" class="map"></div>
       <div class="veil" id="veil"></div>
       <canvas id="dots"></canvas>
+      <div class="frames" id="frames" hidden>
+        <div class="frames-grid" id="framesGrid"></div>
+        <div class="frames-ctl"><button id="flip" aria-label="Switch year">Show 2012</button><span class="small">Each frame is 1.2 km across · USDA NAIP</span></div>
+      </div>
       <div class="legend" id="storylegend"></div>
       <div class="timeline" id="timeline" hidden>
         <button id="play" aria-label="Play timeline">▶</button>
@@ -109,6 +113,21 @@
         <p class="small">This shows the type of habitat removed, not birds counted. Confirming use by grassland species would need eBird Status &amp; Trends or Breeding Bird Survey data, and verified construction dates.</p>
       </article>
 
+      <article class="step" data-step="sprawl">
+        <p class="num">07 — Is this just sprawl?</p>
+        <h2>Same land as the suburbs, a decade later</h2>
+        <p>Loudoun County maps every parcel by use, so data centers can be compared with the county’s other growth: <span class="sw" style="background:var(--dc)"></span>data-center parcels, <span class="sw" style="background:var(--wh)"></span>light-industrial and flex parcels (warehouses), and <span class="sw" style="background:var(--sub)"></span>residential subdivisions with at least one home per acre.</p>
+        <figure class="cmp" id="cmpPrior"></figure>
+        <p>Data centers took the same kind of land the subdivisions did. Farmland makes up <b>57%</b> of converted data-center land and <b>58%</b> of converted subdivision land, and in both most of that farmland was pasture. The difference is timing: the median data-center cell turned developed in <b>2016</b>, against <b>2004</b> for subdivisions and <b>2001</b> for warehouses.</p>
+      </article>
+
+      <article class="step" data-step="sealed">
+        <h2>But a data center seals the ground like a warehouse</h2>
+        <figure class="cmp" id="cmpImp"></figure>
+        <p>On converted land, data-center parcels average <b>64%</b> impervious cover in 2024, close to warehouses (66%). Subdivisions average 43%, because yards, verges and trees remain. <b>44%</b> of converted data-center cells are at least three-quarters sealed, against <b>3%</b> in subdivisions.</p>
+        <p class="small">Parcels exclude public streets while subdivision boundaries include them, so the real gap is, if anything, larger. The frames show one example of each use at the same 1.2 km scale, from USDA NAIP aerial imagery.</p>
+      </article>
+
       <article class="step" data-step="end">
         <h2>Explore all 132 campuses</h2>
         <p>Open the map to look through every campus, its prior cover and the year it changed.</p>
@@ -152,12 +171,13 @@
   <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 20 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (11.25 ha) is counted as farmland. Developed includes developed open space.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (865 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
+  <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 947 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 7,352 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a campus today does not establish that the campus caused it.</p>
-  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
-  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>.</p>
+  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Loudoun County GIS, Existing Land Use (2025) · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=12"></script>
+<script src="story.js?v=14"></script>
 </body>
 </html>
