@@ -210,7 +210,12 @@ def main(workers: int):
             per_unit.append(dict(use=use, unit_id=r.unit_id, converted_ha=round(k * PIXEL_HA, 2),
                                  first_p10=int(np.percentile(ys, 10)), first_p90=int(np.percentile(ys, 90)),
                                  span_years=int(np.percentile(ys, 90) - np.percentile(ys, 10)),
-                                 impervious_mean=round(float(imp24[s].mean()), 1)))
+                                 impervious_mean=round(float(imp24[s].mean()), 1),
+                                 median_first=int(np.median(ys)),
+                                 pasture_pct=round(100 * int((s & (cls == 0)).sum()) / k, 1),
+                                 woodland_pct=round(100 * int((s & (cls == 2)).sum()) / k, 1),
+                                 # share of the unit's converted cells still pasture/hay in 2012 (NAIP "before" year)
+                                 pasture_2012_pct=round(100 * int((s & (lc[YEARS.index(2012)] == 81)).sum()) / k, 1)))
     pu = pd.DataFrame(per_unit)
     pu.to_csv(OUT / "per_unit.csv", index=False)
     for use in USES:

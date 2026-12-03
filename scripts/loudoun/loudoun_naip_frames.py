@@ -29,10 +29,11 @@ STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 SAS = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
 SIZE_M = 1200
 PX = 900
-EXEMPLARS = [  # chosen from data/processed/loudoun/per_unit.csv: large, converted after 2012
-    ("data_center", "235297431000"),
-    ("warehouse", "122407896000"),
-    ("suburb", "WESTBURY GLEN"),
+EXEMPLARS = [  # chosen from data/processed/loudoun/per_unit.csv: converted after 2012 (first_p10 >= 2013)
+    # (use, unit id, caption: 2012 cover of the unit's converted cells, from per_unit.csv)
+    ("data_center", "203354208000", "86% pasture/hay in 2012"),
+    ("warehouse", "122407896000", "wooded in 2012"),  # no flex parcel was converted from pasture after 2012
+    ("suburb", "ALDIE ESTATES", "88% pasture/hay in 2012"),
 ]
 YEARS = [(2011, 2012), (2025, 2025)]
 
@@ -71,7 +72,7 @@ def main(out_dir: Path):
     token = json.load(urllib.request.urlopen(SAS, timeout=30))["token"]
     uses = gpd.read_file(ROOT / "data/processed/loudoun/loudoun_uses.geojson")
     meta = []
-    for use, uid in EXEMPLARS:
+    for use, uid, note in EXEMPLARS:
         g = uses[(uses.use == use) & (uses.unit_id == uid)]
         c = g.to_crs(5070).geometry.union_all().centroid
         lon, lat = gpd.GeoSeries([c], crs=5070).to_crs(4326).iloc[0].coords[0]
@@ -83,7 +84,7 @@ def main(out_dir: Path):
             shots[year] = name
         outline = g.to_crs(4326).geometry.union_all()
         meta.append(dict(use=use, unit_id=uid, center=[round(lon, 5), round(lat, 5)], size_m=SIZE_M, images=shots,
-                         acres=round(float(g.acres.sum()), 1)))
+                         acres=round(float(g.acres.sum()), 1), note=note))
         print(use, uid, shots, flush=True)
     (out_dir / "frames.json").write_text(json.dumps(meta, indent=1))
 

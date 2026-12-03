@@ -390,7 +390,7 @@
       const bar = 500 / f.size_m * 100;
       return `<figure><div class="pic">${ys.map((y, i) => `<img src="img/${f.images[y]}" alt="${USE_LABEL[u]} site, ${y}" data-y="${i}" style="opacity:${i ? 1 : 0}">`).join("")}
         <span class="yr" data-y0="${ys[0]}" data-y1="${ys[1]}">${ys[1]}</span><span class="scale" style="width:${bar}%"><i></i>500 m</span></div>
-        <figcaption><span class="sw" style="background:${USE_COL()[u]};border-radius:1px"></span>${USE_LABEL[u].replace(/s$/, "")}</figcaption></figure>`;
+        <figcaption><span class="sw" style="background:${USE_COL()[u]};border-radius:1px"></span>${USE_LABEL[u].replace(/s$/, "")}${f.note ? `<span class="note">${f.note}</span>` : ""}</figcaption></figure>`;
     }).join("");
     document.getElementById("flip").addEventListener("click", () => flipFrames());
   }

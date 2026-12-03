@@ -1,17 +1,18 @@
 [
  {
   "use": "data_center",
-  "unit_id": "235297431000",
+  "unit_id": "203354208000",
   "center": [
-   -77.56031,
-   39.06801
+   -77.55581,
+   38.94925
   ],
   "size_m": 1200,
   "images": {
    "2012": "data_center_2012.jpg",
    "2025": "data_center_2025.jpg"
   },
-  "acres": 311.4
+  "acres": 64.8,
+  "note": "86% pasture/hay in 2012"
  },
  {
   "use": "warehouse",
@@ -25,20 +26,22 @@
    "2012": "warehouse_2012.jpg",
    "2025": "warehouse_2025.jpg"
   },
-  "acres": 20.3
+  "acres": 20.3,
+  "note": "wooded in 2012"
  },
  {
   "use": "suburb",
-  "unit_id": "WESTBURY GLEN",
+  "unit_id": "ALDIE ESTATES",
   "center": [
-   -77.59031,
-   38.96082
+   -77.59128,
+   38.95496
   ],
   "size_m": 1200,
   "images": {
    "2012": "suburb_2012.jpg",
    "2025": "suburb_2025.jpg"
   },
-  "acres": 110.1
+  "acres": 90.7,
+  "note": "88% pasture/hay in 2012"
  }
 ]
