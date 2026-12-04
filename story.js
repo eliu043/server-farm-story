@@ -247,13 +247,13 @@
       if (step === current) return;
       const prev = current; current = step;
       stopPlay();
-      const onSat = ["altoona", "scale", "draw", "lou"].includes(step) || (step === "tiny" && (prev === "scale" || prev === "draw"));
+      const onSat = ["altoona", "scale", "draw", "lou"].includes(step);
       const isLou = step === "sealed";
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
       if (step === "sealed") flipFrames(true);
       // zooming in from the national map: fly first, then lay the photo pair over the arrival point
-      single.show(step === "altoona", prev === "where" ? 3400 : 300);
+      single.show(step === "altoona", prev === "where" || prev === "tiny" ? 3400 : 300);
       tl.hidden = step !== "lou";
       legend.classList.toggle("lift", step === "lou");
       if (step !== "tiny") scaleView.show(false);
@@ -276,7 +276,7 @@
       if (step === "altoona" || step === "scale") {
         veil.style.opacity = 0;
         dotsLayer.to({ mode: "map", show: [], alpha: 0 });
-        if (step === "altoona") fit(altB, 40, prev === "where" ? 3200 : 0, { dz: -0.6 });
+        if (step === "altoona") fit(altB, 40, prev === "where" || prev === "tiny" ? 3200 : 0, { dz: -0.6 });
         else fit(altB, 40, 2200, { pitch: 50, bearing: -18, dz: 0.35 });
         legend.innerHTML = step === "scale" ? `<div><span class="sw" style="background:rgba(255,255,255,.5);border:1px solid #999;border-radius:1px"></span>One football field, 0.54 ha</div>` : "";
       } else if (step === "grid" || step === "farm") {
@@ -300,10 +300,10 @@
         flat(prev === "tiny" ? 2600 : 1200);
         legend.innerHTML = CTX_LEGEND[step === "gridrisk" ? "grid" : "water"] + `<div><span class="sw" style="background:${COL.dev};border:1px solid #fff"></span>Mapped data-center site</div>`;
       } else if (step === "tiny") {
-        // zoom out from the Altoona fields: first the 2,280 one-hectare tiles, then national farmland loss
+        // from the national map: fly in to the 2,280 one-hectare tiles outside Des Moines, then out to national farmland loss
         veil.style.opacity = 0;
         dotsLayer.to({ mode: "map", show: [], alpha: 0 });
-        scaleView.show(true, prev === "scale" || prev === "draw");
+        scaleView.show(true, prev === "where");
         legend.innerHTML = `<div><span class="sw farm" style="border-radius:1px"></span>Farmland under mapped data centers, 1985–2024</div>
           <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Converted to low-density housing, 2001–2016</div>
           <div><span class="sw" style="background:#e4e2da;border-radius:1px"></span>Converted to other development, 2001–2016</div>`;
