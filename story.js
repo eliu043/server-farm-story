@@ -42,9 +42,9 @@
     load("data/campuses.geojson"), load("data/regions.geojson"),
     load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"),
     load("data/altoona_infra.geojson"), load("data/grid_risk.geojson"), load("data/water_stress.geojson"),
-    load("data/site_risk.json"), load("data/exposure.json"),
-  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure]) => {
-    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure };
+    load("data/site_risk.json"), load("data/exposure.json"), load("data/ndvi.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure, ndvi]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure, ndvi };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -155,10 +155,14 @@
     });
     drawBars(2024);
     const cellColor = y => cellMode === "p" ? colorExprP(y) : colorExpr(y);
+    const ndviChart = initNdviChart(D.ndvi);
     const setYear = y => {
       yr.value = y; yrOut.textContent = y;
       drawBars(y);
+      ndviChart(y);
       if (!ready) return;
+      // the greenness-loss layer builds up as the timeline runs (it compares 1995-99 with 2022-24)
+      map.setPaintProperty("ndvi", "raster-opacity", 0.9 * Math.min(1, Math.max(0, (y - 1998) / 22)));
       map.setPaintProperty("cells", "fill-color", cellColor(y));
       map.setPaintProperty("cells3d", "fill-extrusion-height", ["case", ["all", [">", ["get", "y"], 0], ["<=", ["get", "y"], y]], 45, 0]);
     };
@@ -207,6 +211,10 @@
         paint: { "fill-color": "#ffffff", "fill-opacity": 0.28 } });
       map.addLayer({ id: "fields-line", type: "line", source: "fields", filter: ["<", ["get", "i"], 0],
         paint: { "line-color": "#ffffff", "line-width": 1, "line-opacity": 0.95 } });
+      const [nx0, ny0, nx1, ny1] = D.ndvi.bounds;
+      map.addSource("ndvi", { type: "image", url: "img/loudoun_ndvi_change.png", coordinates: [[nx0, ny1], [nx1, ny1], [nx1, ny0], [nx0, ny0]] });
+      map.addLayer({ id: "ndvi", type: "raster", source: "ndvi", layout: { visibility: "none" },
+        paint: { "raster-opacity": 0, "raster-opacity-transition": { duration: 250 }, "raster-resampling": "nearest" } });
       map.addLayer({ id: "cells3d", type: "fill-extrusion", source: "cells", filter: ["==", ["get", "r"], "31_38"],
         layout: { visibility: "none" },
         paint: { "fill-extrusion-color": COL.dc, "fill-extrusion-opacity": 0.85, "fill-extrusion-height": 0,
@@ -247,8 +255,10 @@
       // zooming in from the national map: fly first, then lay the photo pair over the arrival point
       single.show(step === "altoona", prev === "where" ? 3400 : 300);
       tl.hidden = step !== "lou";
+      legend.classList.toggle("lift", step === "lou");
       if (step !== "tiny") scaleView.show(false);
       map.setLayoutProperty("cells3d", "visibility", step === "lou" ? "visible" : "none");
+      map.setLayoutProperty("ndvi", "visibility", step === "lou" ? "visible" : "none");
       map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
       map.setPaintProperty("sat", "raster-brightness-max", step === "draw" ? 0.45 : 1);
       labelsOnImagery(map, onSat);
@@ -308,7 +318,8 @@
         cellMode = "p";
         fit([[-77.56, 38.95], [-77.43, 39.05]], 30, 2600, { pitch: 60, bearing: -28, dz: 0.6 });
         legend.innerHTML = `<div><span class="sw pasture" style="border-radius:1px"></span>Pasture/hay, mostly grass</div>
-          <div><span class="sw farm" style="border-radius:1px"></span>Cultivated crops</div>` + legendHTML(["wood", "other", "dev85", "open"], false) + `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>${LABEL.dev}</div>`;
+          <div><span class="sw farm" style="border-radius:1px"></span>Cultivated crops</div>` + legendHTML(["wood", "other", "dev85", "open"], false) + `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>${LABEL.dev}</div>
+          <div><span class="sw" style="background:linear-gradient(90deg,#fdd0a2,#e2492b,#5c0a30);width:28px;border-radius:1px"></span>Summer greenness lost, late 1990s to 2022–24</div>`;
         setYear(1985);
         map.once("moveend", () => { if (current !== step) return; play();
           map.easeTo({ bearing: 12, duration: 9000, easing: t => t, essential: true }); });
@@ -504,8 +515,11 @@
   const labelBase = new WeakMap();
   function labelsOnImagery(map, on) {
     if (!labelBase.has(map)) labelBase.set(map, map.getStyle().layers.filter(l => l.type === "symbol")
-      .map(l => ({ id: l.id, c: map.getPaintProperty(l.id, "text-color"), h: map.getPaintProperty(l.id, "text-halo-color") })));
+      .map(l => ({ id: l.id, c: map.getPaintProperty(l.id, "text-color"), h: map.getPaintProperty(l.id, "text-halo-color"),
+        icon: !l.id.startsWith("infra") && !!map.getLayoutProperty(l.id, "icon-image") })));
     labelBase.get(map).forEach(l => {
+      // basemap road shields and POI icons read as white blobs on imagery
+      if (l.icon) map.setPaintProperty(l.id, "icon-opacity", on ? 0 : 1);
       map.setPaintProperty(l.id, "text-color", on ? "#ffffff" : l.c);
       map.setPaintProperty(l.id, "text-halo-color", on ? "rgba(0,0,0,0.7)" : l.h);
     });
@@ -712,6 +726,27 @@
     const walk = c => typeof c[0] === "number" ? (x0 = Math.min(x0, c[0]), y0 = Math.min(y0, c[1]), x1 = Math.max(x1, c[0]), y1 = Math.max(y1, c[1])) : c.forEach(walk);
     fc.features.forEach(f => walk(f.geometry.coordinates));
     return [[x0, y0], [x1, y1]];
+  }
+
+  // summer greenness by year, data-center parcels vs subdivisions (Landsat NDVI, 3-year running mean)
+  function initNdviChart(N) {
+    const el = document.getElementById("ndviChart"); if (!el) return () => {};
+    const W = 320, H = 150, L = 30, R = 64, T = 12, B = 22, Y0 = 1990, Y1 = 2024, V0 = 0.35, V1 = 0.75;
+    const X = y => L + (y - Y0) / (Y1 - Y0) * (W - L - R), Yv = v => T + (V1 - v) / (V1 - V0) * (H - T - B);
+    const smooth = a => a.map((v, i) => { const w = a.slice(Math.max(0, i - 1), i + 2).filter(x => x != null); return w.reduce((s, x) => s + x, 0) / w.length; });
+    const line = (k, col, lab, dy = 0) => { const v = smooth(N.series[k]);
+      const d = N.years.map((y, i) => `${i ? "L" : "M"}${X(y).toFixed(1)},${Yv(v[i]).toFixed(1)}`).join("");
+      const last = v[v.length - 1];
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>
+        <text x="${X(Y1) + 5}" y="${Yv(last) + 4 + dy}" fill="${col}" font-size="11" font-weight="700">${lab}</text>`; };
+    const grid = [0.4, 0.5, 0.6, 0.7].map(v => `<line x1="${L}" x2="${W - R}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--rule)"/><text x="${L - 5}" y="${Yv(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--muted)">${v.toFixed(1)}</text>`).join("");
+    const xt = [1990, 2000, 2010, 2020].map(y => `<text x="${X(y)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${y}</text>`).join("");
+    el.innerHTML = `<figcaption>Summer greenness (NDVI), Loudoun County parcels</figcaption>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Summer greenness on data-center parcels held near 0.65 until about 2016, then fell to 0.40 by 2024. On subdivisions it dipped during construction in the 2000s and recovered to about 0.64.">
+      ${grid}${xt}${line("suburb", COL.sub, "Subdivisions")}${line("data_center", COL.dc, "Data centers")}
+      <line id="ndviCur" x1="${X(Y0)}" x2="${X(Y0)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="2 2" opacity="0"/></svg>`;
+    const cur = el.querySelector("#ndviCur");
+    return y => { const v = y >= Y0; cur.setAttribute("opacity", v ? 0.6 : 0); if (v) { cur.setAttribute("x1", X(y)); cur.setAttribute("x2", X(y)); } };
   }
 
   /* ------------------------------------------- power, water and risk context */

@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=33">
+<link rel="stylesheet" href="story.css?v=36">
 </head>
 <body>
 <header class="topbar">
@@ -143,8 +143,10 @@
         <h2>In Northern Virginia, data centers were built on open grassland already zoned for industry</h2>
         <p>Not every site was cropland. Satellites classify most of the converted ground in Data Center Alley as <span class="sw pasture"></span>pasture or hay, and the Agriculture Department’s cropland survey records most of it as grass. Much of it was zoned for industrial use years before construction began, which points to land held open for development rather than working farms. In all, <b>306 hectares</b> of this open ground, about 570 football fields, was developed beneath the region’s data centers.</p>
         <p>Northern Virginia is also the only major cluster where forest loss was substantial, at <span class="sw wood"></span><b>150 hectares</b>.</p>
+        <p>Landsat imagery records the change as lost green. Summer greenness on Loudoun County’s data-center parcels held steady until about 2016, then fell by about a third; <b>56 percent</b> of their area lost substantial green cover. Subdivisions dipped during construction and recovered as yards and trees grew in.</p>
+        <figure class="ndvi" id="ndviChart"></figure>
         <figure class="bars" data-bars="31_38"></figure>
-        <p class="small">Each cell turns violet and rises in the year it was first recorded as developed. Drag the timeline to scrub.</p>
+        <p class="small">Each cell turns violet and rises in the year it was first recorded as developed; red marks ground that lost summer greenness between 1995–99 and 2022–24 (Landsat, Google Earth Engine). Drag the timeline to scrub.</p>
         <p class="bridge">In Loudoun County, where subdivisions took similar ground a decade earlier, the two kinds of development can be compared directly.</p>
       </article>
 
@@ -218,6 +220,7 @@
   <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>National comparison.</b> American Farmland Trust, <i>Farms Under Threat: The State of the States</i> (2020): about 11 million acres (≈4.5 million ha) of agricultural land converted 2001–2016, nearly 7 million acres to low-density residential. AFT combines land cover with Census housing density, so the comparison is one of order of magnitude.</p>
   <p><b>Power and water at Altoona.</b> Transmission lines, substations, power plants, waterways, water bodies and water towers within about 12 km of the campus come from OpenStreetMap (Overpass extract, 4 December 2026), so coverage depends on local mapping. Electricity use (1,585,392 MWh in 2024; 980,000 MWh in 2020) and water withdrawal (242 megalitres in 2024) are Meta’s own figures for the Altoona site, from its 2025 Environmental Data Index. The household comparison uses the U.S. Energy Information Administration’s average residential consumption of about 10,800 kWh a year.</p>
+  <p><b>Greenness.</b> Median summer (15 June–15 September) NDVI from Landsat 5, 7, 8 and 9 Collection 2 surface reflectance in Google Earth Engine, with clouds, shadow and snow masked. OLI values are adjusted to the earlier sensors with Roy et al. (2016). The map shows the fall in NDVI between 1995–99 and 2022–24 where the ground was vegetated before (NDVI above 0.3) and is not surface water (JRC Global Surface Water). Parcel figures are area means over Loudoun’s data-center, warehouse and subdivision parcels; “substantial loss” is a fall of more than 0.15. The chart is a three-year running mean. NDVI measures green cover, not habitat quality: lawns, pasture and crops all score green.</p>
   <p><b>Grid reliability risk.</b> NERC’s 2025 Long-Term Reliability Assessment (January 2026) rates each assessment area high, elevated or normal risk of resource shortfalls; the map shows the highest rating in 2026–2030 (Figure 1 and Table 1). NERC publishes no boundaries, so areas were rebuilt from EPA eGRID 2023 subregions and split by state where a subregion straddles two areas (Virginia to PJM, the Carolinas to SERC-East; Nebraska and Kansas to SPP; Idaho, Nevada and Utah to WECC-Basin). Boundaries are approximate.</p>
   <p><b>Water stress.</b> WRI Aqueduct 4.0 baseline annual water stress (withdrawals as a share of available renewable supply), by HydroBASINS level-6 watershed. “High” is 40–80 percent; “extremely high” is above 80 percent. Each site is assigned to the watershed and grid area containing an interior point of its outline.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
@@ -229,6 +232,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=33"></script>
+<script src="story.js?v=36"></script>
 </body>
 </html>
