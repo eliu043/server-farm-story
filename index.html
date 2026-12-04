@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Land Before the Server Farm</title>
-<meta name="description" content="What the ground beneath 132 mapped U.S. data-center campuses was before it became developed, 1985–2024.">
+<meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=18">
+<link rel="stylesheet" href="story.css?v=19">
 </head>
 <body>
 <header class="topbar">
@@ -23,10 +23,10 @@
   <section class="hero">
     <p class="kicker">Data infrastructure · Land cover · 1985–2024</p>
     <h1>Server farms are built on farms.</h1>
-    <p class="dek">Annual satellite land-cover records show what each 30-metre cell of ground beneath 132 mapped U.S. data-center campuses was before it became developed. Most often, it was farmland.</p>
+    <p class="dek">Annual satellite land-cover records show what each 30-metre cell of ground beneath 644 mapped U.S. data-center sites was before it became developed. Most often, it was farmland.</p>
     <dl class="meta">
       <div><dt>Published</dt><dd>November 2026</dd></div>
-      <div><dt>Scope</dt><dd>132 mapped campuses, contiguous U.S.</dd></div>
+      <div><dt>Scope</dt><dd>644 mapped sites (132 campus outlines, 512 building sites), contiguous U.S.</dd></div>
       <div><dt>Category</dt><dd>Interactive map, land cover, data infrastructure</dd></div>
       <div><dt>By</dt><dd>Eric Liu · GSAPP, GIS for Design Practices</dd></div>
     </dl>
@@ -53,19 +53,20 @@
     <div class="steps">
       <article class="step" data-step="grid">
         <p class="num">01 — What was here</p>
-        <h2>5,568 hectares, as 1,000 dots</h2>
-        <p>Together the mapped campuses cover <b>5,568 ha</b>. Each dot is <b id="haPerDot">5.57</b> ha, about eight soccer pitches. Every dot is a real 30 m cell drawn from the record, coloured by what that ground was before it was persistently classified as developed.</p>
+        <h2>6,779 hectares, as 1,000 dots</h2>
+        <p>Together the mapped sites cover <b>6,779 ha</b>. Each dot is <b id="haPerDot">6.78</b> ha, about nine soccer pitches. Every dot is a real 30 m cell drawn from the record, coloured by what that ground was before it was persistently classified as developed.</p>
       </article>
 
       <article class="step" data-step="farm">
         <h2>One hectare in three was farmland</h2>
-        <p><span class="sw farm"></span><b>1,828 ha, 32.8%</b> of all sampled campus land, was pasture, hay or crops immediately before it turned developed. That is three and a half times the woodland share.</p>
+        <p><span class="sw farm"></span><b>2,280 ha, 33.6%</b> of all sampled land, was pasture, hay or crops immediately before it turned developed. That is more than three times the woodland share.</p>
+        <p class="small">The 512 building sites, measured on their footprints alone, point the same way: 37% farmland. But a quarter of their ground was already developed in 1985, because many data centers occupy older urban buildings.</p>
       </article>
 
       <article class="step" data-step="wood">
-        <h2>Woodland adds another 9.3%</h2>
-        <p><span class="sw wood"></span>Farmland and woodland together account for <b>42%</b> of campus land.</p>
-        <p class="small"><span class="sw other"></span>13.6% passed through other cover, often bare ground during construction. <span class="sw dev85"></span>5.1% was already developed in 1985. <span class="sw open"></span>39.2% is not yet confirmed developed, or changed too recently to classify.</p>
+        <h2>Woodland adds another 9.8%</h2>
+        <p><span class="sw wood"></span>Farmland and woodland together account for <b>43%</b> of the mapped land.</p>
+        <p class="small"><span class="sw other"></span>13.4% passed through other cover, often bare ground during construction. <span class="sw dev85"></span>8.6% was already developed in 1985. <span class="sw open"></span>34.5% is not yet confirmed developed, or changed too recently to classify.</p>
       </article>
 
       <article class="step" data-step="fly">
@@ -76,7 +77,7 @@
 
       <article class="step" data-step="where">
         <h2>Conversion is concentrated</h2>
-        <p>Circles show farmland and woodland converted beneath campuses in each 50 km cell. The five largest cells hold <b>45%</b> of all converted land.</p>
+        <p>Circles show farmland and woodland converted beneath mapped sites in each 50 km cell. The five largest cells hold <b>44%</b> of all converted land.</p>
         <ol class="rank" id="rank"></ol>
       </article>
 
@@ -107,7 +108,7 @@
       <article class="step" data-step="pasture">
         <p class="num">06 — Two kinds of farmland</p>
         <h2>Pasture in Virginia, row crops in the Midwest</h2>
-        <p>“Farmland” combines two land-cover classes. In the year before development, <span class="sw pasture"></span><b id="allPasture">342 ha</b> of campus land was pasture or hay and <span class="sw farm"></span><b id="allCrops">1,467 ha</b> was cultivated crops. The split depends on place:</p>
+        <p>“Farmland” combines two land-cover classes. In the year before development, <span class="sw pasture"></span><b id="allPasture">342 ha</b> of mapped land was pasture or hay and <span class="sw farm"></span><b id="allCrops">1,467 ha</b> was cultivated crops. The split depends on place:</p>
         <figure class="split" id="split"></figure>
         <p>Hayfields and pastures are grassland habitat for species such as eastern meadowlark, bobolink and grasshopper sparrow. Grassland birds are the North American group that has declined most since 1970 (Rosenberg et al., 2019). Row crops support far fewer of them. In Northern Virginia, data centres replaced grassland habitat; in the Midwest, they mostly replaced cropland.</p>
         <p class="small">This shows the type of habitat removed, not birds counted. Confirming use by grassland species would need eBird Status &amp; Trends or Breeding Bird Survey data, and verified construction dates.</p>
@@ -138,10 +139,10 @@
       </article>
 
       <article class="step" data-step="end">
-        <h2>Explore all 132 campuses</h2>
-        <p>Open the map to look through every campus, its prior cover and the year it changed.</p>
+        <h2>Explore all 644 sites</h2>
+        <p>Open the map to look through every site, its prior cover and the year it changed.</p>
         <button class="cta" data-tab="map">Open the map →</button>
-        <p class="small">The first developed-cover year is not a construction date, and cover change under a campus does not prove the campus caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
+        <p class="small">The first developed-cover year is not a construction date, and cover change under a site does not prove the data center caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
       </article>
     </div>
   </div>
@@ -152,7 +153,7 @@
 <section id="map" class="panel" role="tabpanel" hidden>
   <div class="explorer">
     <aside class="side">
-      <h2>All mapped campuses</h2>
+      <h2>All mapped sites</h2>
       <p class="small">Colour shows each 30 m cell’s cover before it became developed. Cells turn dark once the timeline passes the year they were first classified as developed.</p>
       <div class="ctrl">
         <label class="switch"><input type="checkbox" id="sat"> Satellite imagery</label>
@@ -164,7 +165,7 @@
         </div>
       </div>
       <div class="legend static" id="maplegend"></div>
-      <input type="search" id="q" placeholder="Search campus, county or state">
+      <input type="search" id="q" placeholder="Search site, county or state">
       <p class="small" id="count"></p>
       <ul class="list" id="list"></ul>
     </aside>
@@ -175,19 +176,19 @@
 <!-- ============================ METHODS ============================ -->
 <section id="methods" class="panel prose" role="tabpanel" hidden>
   <h2>Methods and limits</h2>
-  <p><b>Campuses.</b> The PNNL/IM3 Data Center Atlas, derived from OpenStreetMap, contains 135 campus polygons in the contiguous U.S. Three of them repeat, which leaves 132 unique campuses. This is the mapped inventory, not a census of every U.S. facility. Buildings and point-only records are excluded.</p>
-  <p><b>Land cover.</b> USGS Annual NLCD Collection 1 v1, 1985–2024, at native 30 m resolution. 61,862 unique cells have centres inside campus polygons (≈5,567.58 ha). Each cell keeps its full 40-year annual history.</p>
-  <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 20 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (11.25 ha) is counted as farmland. Developed includes developed open space.</p>
-  <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (865 ha provisional), are grouped as unresolved.</p>
+  <p><b>Sites.</b> The PNNL/IM3 Data Center Atlas, derived from OpenStreetMap, has three layers for the contiguous U.S.: 135 campus outlines (132 unique), 1,239 building outlines and 105 points. All 132 campuses are used, sampled across their whole outline (5,568 ha), which includes parking, yards and open ground. The 983 building outlines outside those campuses are grouped into sites wherever buildings lie within 250 m of each other: 535 sites, of which 512 contain at least one 30 m cell centre. These are sampled on their building footprints only (1,212 ha), so they measure the ground under the buildings. Points have no area and are left out. This is the mapped inventory, not a census: industry trackers count several thousand U.S. data centers.</p>
+  <p><b>Land cover.</b> USGS Annual NLCD Collection 1 v1, 1985–2024, at native 30 m resolution. 75,324 unique cells have centres inside a campus outline or building footprint (≈6,779 ha). Each cell keeps its full 40-year annual history.</p>
+  <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 22 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (14.4 ha) is counted as farmland. Developed includes developed open space.</p>
+  <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
   <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What each hectare gives back.</b> Real property tax per hectare is 2026 assessed value × the $0.805 per $100 rate, divided by the mapped 30 m area of each use. Data-center and flex values are the county’s 2026 “Data Center” and “Flex - Industrial” commercial totals. The county counts 254 data-center parcels, 155 with structures, against 122 mapped here, so the data-center figure leans high. Subdivision value is existing detached, townhouse and multifamily units × the 2026 countywide average assessment for detached homes, townhouses and condos. Data-center total tax adds computer-equipment personal property to reach the county’s $1.2 billion FY2026 figure. Jobs are BLS QCEW 2024 employment in NAICS 518210 (computing infrastructure, data processing and hosting) in Loudoun; some operators report staff under other codes, and the county counts more than 17,000 direct and indirect jobs. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. Tax is revenue, not net fiscal return: homes bring service costs such as schools that data centers do not.</p>
-  <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a campus today does not establish that the campus caused it.</p>
+  <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a site today does not establish that the data center caused it.</p>
   <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Loudoun County GIS, Existing Land Use (2025) and Buildings · Loudoun County Commissioner of the Revenue, 2026 Real Estate Assessment Summary and Presentation · Loudoun County Data Center Dashboard · BLS Quarterly Census of Employment and Wages (2024) · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
-  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=18"></script>
+<script src="story.js?v=19"></script>
 </body>
 </html>

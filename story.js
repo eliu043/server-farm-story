@@ -8,7 +8,7 @@
     other: "Other cover before development", dev85: "Already developed by 1985",
     open: "Not yet developed or unresolved", dev: "Developed by the selected year",
     pasture: "Pasture or hay before development", crops: "Cultivated crops before development",
-    rest: "Other campus land",
+    rest: "Other mapped land",
   };
   const REGION_NAME = {
     "31_38": "Loudoun & Prince William, VA", "-1_40": "Omaha area, NE", "4_41": "Altoona, IA",
@@ -99,7 +99,7 @@
     map.on("click", "campus-hit", e => {
       const p = e.features[0].properties;
       pop.setLngLat(e.lngLat).setHTML(
-        `<h3>${p.name}</h3><div>${p.place}</div>
+        `<h3>${p.name}</h3><div>${p.place}${p.kind === "buildings" ? ` · ${p.buildings} building outline${p.buildings > 1 ? "s" : ""}` : " · campus outline"}</div>
          <div style="margin-top:6px">${p.ha} ha mapped · <b>${p.farm}</b> ha farmland, <b>${p.wood}</b> ha woodland before development</div>
          ${p.year && p.year !== "null" ? `<div>Median first developed year: ${p.year}</div>` : ""}`).addTo(map);
     });
@@ -120,7 +120,7 @@
     // region text + bar charts
     Object.entries(story.regions).forEach(([id, r]) => {
       const el = document.querySelector(`[data-fill="${id}"]`);
-      if (el) el.innerHTML = `${r.campuses} mapped campus${r.campuses > 1 ? "es" : ""}, ${fmt(r.sampled_ha)} ha sampled. Before development, <span class="sw farm"></span><b>${fmt(r.classes.farm)} ha</b> was farmland and <span class="sw wood"></span><b>${fmt(r.classes.wood)} ha</b> woodland. The median converted cell was first classified as developed in <b>${r.median_year}</b>.`;
+      if (el) el.innerHTML = `${r.campuses} mapped site${r.campuses > 1 ? "s" : ""}, ${fmt(r.sampled_ha)} ha sampled. Before development, <span class="sw farm"></span><b>${fmt(r.classes.farm)} ha</b> was farmland and <span class="sw wood"></span><b>${fmt(r.classes.wood)} ha</b> woodland. The median converted cell was first classified as developed in <b>${r.median_year}</b>.`;
     });
     const drawBars = year => document.querySelectorAll("[data-bars]").forEach(fig => {
       const v = story.regions[fig.dataset.bars].converted_by_year, mx = Math.max(...v), w = 100 / v.length;
@@ -467,13 +467,13 @@
       timer = setInterval(() => { y++; setY(y); if (y >= 2024) stop(); }, 110);
     });
 
-    // campus list
+    // site list
     const items = D.campuses.features.map(f => ({ f, p: f.properties })).sort((a, b) => b.p.conv - a.p.conv);
     const list = document.getElementById("list"), q = document.getElementById("q"), count = document.getElementById("count");
     const render = () => {
       const s = q.value.trim().toLowerCase();
       const hits = items.filter(({ p }) => !s || (p.name + " " + p.place).toLowerCase().includes(s));
-      count.textContent = `${hits.length} of ${items.length} campuses, sorted by converted area`;
+      count.textContent = `${hits.length} of ${items.length} sites, sorted by converted area`;
       list.innerHTML = hits.map(({ p }, i) => {
         const pf = 100 * p.farm / p.ha, pw = 100 * p.wood / p.ha;
         return `<li tabindex="0" data-id="${p.id}">${p.name}<span class="sub">${p.place} · ${p.ha} ha · ${fmt(pf)}% farmland</span>

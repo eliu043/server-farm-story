@@ -1,21 +1,21 @@
 {
  "farm_split": {
   "all": {
-   "pasture": 341.6,
-   "crops": 1466.5
+   "pasture": 476.5,
+   "crops": 1780.7
   },
   "regions": {
    "31_38": {
-    "pasture": 134.2,
-    "crops": 44.6
+    "pasture": 232.7,
+    "crops": 68.2
    },
    "-1_40": {
     "pasture": 7.3,
-    "crops": 233.6
+    "crops": 248.8
    },
    "4_41": {
     "pasture": 3.7,
-    "crops": 213.0
+    "crops": 213.8
    },
    "15_30": {
     "pasture": 0.4,
@@ -23,111 +23,129 @@
    },
    "-36_58": {
     "pasture": 0.0,
-    "crops": 142.2
+    "crops": 153.4
    }
   }
  },
- "total_ha": 5567.58,
- "pixels": 61862,
- "campuses": 132,
+ "total_ha": 6779.16,
+ "pixels": 75324,
+ "campuses": 644,
+ "campus_sites": 132,
+ "building_sites": 512,
+ "by_kind": {
+  "campus": {
+   "farm": 1828.3,
+   "wood": 515.1,
+   "other": 757.8,
+   "dev85": 285.1,
+   "open": 2181.3
+  },
+  "buildings": {
+   "farm": 451.3,
+   "wood": 151.6,
+   "other": 153.2,
+   "dev85": 294.8,
+   "open": 160.8
+  }
+ },
  "classes": [
   {
    "key": "farm",
    "label": "Farmland before development",
-   "ha": 1828.26,
-   "pct": 32.8
+   "ha": 2279.52,
+   "pct": 33.6
   },
   {
    "key": "wood",
    "label": "Woodland before development",
-   "ha": 515.07,
-   "pct": 9.3
+   "ha": 666.63,
+   "pct": 9.8
   },
   {
    "key": "other",
    "label": "Other cover before development",
-   "ha": 757.8,
-   "pct": 13.6
+   "ha": 910.98,
+   "pct": 13.4
   },
   {
    "key": "dev85",
    "label": "Already developed by 1985",
-   "ha": 285.12,
-   "pct": 5.1
+   "ha": 579.87,
+   "pct": 8.6
   },
   {
    "key": "open",
    "label": "Not yet developed or unresolved",
-   "ha": 2181.33,
-   "pct": 39.2
+   "ha": 2342.16,
+   "pct": 34.5
   }
  ],
  "regions": {
   "31_38": {
    "bounds": [
-    -77.5561,
-    38.9422,
-    -77.4253,
-    39.0441
+    -77.5585,
+    38.7902,
+    -77.4267,
+    39.0439
    ],
    "center": [
-    -77.5007,
-    38.9811
+    -77.4941,
+    38.9634
    ],
-   "sampled_ha": 306.4,
+   "sampled_ha": 564.3,
    "classes": {
-    "farm": 183.5,
-    "wood": 72.9,
-    "other": 8.8,
-    "dev85": 16.6,
-    "open": 24.5
+    "farm": 305.6,
+    "wood": 150.3,
+    "other": 23.5,
+    "dev85": 35.8,
+    "open": 49.0
    },
    "converted_by_year": [
     0.0,
-    0.72,
-    0.72,
-    4.32,
-    2.97,
-    1.35,
-    3.24,
-    0.81,
-    0.45,
-    2.16,
-    1.17,
-    0.99,
-    1.62,
-    0.18,
-    1.17,
-    0.81,
-    11.79,
-    2.25,
-    1.89,
-    1.17,
-    0.63,
-    1.71,
-    1.89,
+    2.88,
+    3.51,
+    6.12,
+    5.22,
     3.87,
-    5.04,
-    2.43,
+    6.3,
+    2.07,
+    1.89,
+    3.06,
     1.8,
-    18.09,
-    7.11,
+    2.16,
+    5.31,
+    4.5,
+    8.64,
+    4.5,
+    18.45,
+    3.51,
+    3.69,
+    8.64,
+    1.98,
+    7.29,
+    12.15,
+    14.76,
+    8.01,
+    6.39,
+    3.33,
+    19.35,
     9.18,
-    12.06,
-    37.35,
-    21.24,
-    35.1,
-    29.79,
-    12.51,
-    11.61,
-    14.04,
+    11.07,
+    19.44,
+    60.48,
+    36.9,
+    51.3,
+    41.04,
+    24.66,
+    21.96,
+    34.02,
     0.0,
     0.0
    ],
    "median_year": 2016,
-   "counties": "Loudoun County; Prince William County",
+   "counties": "Fairfax County; Loudoun County; Manassas city, Prince William County; Prince William County",
    "states": "VA",
-   "campuses": 24,
+   "campuses": 79,
    "rank": 1
   },
   "4_41": {
@@ -138,15 +156,15 @@
     41.6772
    ],
    "center": [
-    -93.5115,
-    41.6697
+    -93.5113,
+    41.6695
    ],
-   "sampled_ha": 248.2,
+   "sampled_ha": 249.4,
    "classes": {
-    "farm": 217.3,
+    "farm": 218.1,
     "wood": 0.0,
     "other": 1.0,
-    "dev85": 8.9,
+    "dev85": 9.3,
     "open": 21.1
    },
    "converted_by_year": [
@@ -171,11 +189,11 @@
     0.0,
     0.0,
     0.09,
-    0.18,
+    0.72,
     0.0,
     0.09,
     0.18,
-    0.09,
+    0.36,
     0.0,
     0.09,
     1.44,
@@ -194,47 +212,47 @@
    "median_year": 2018,
    "counties": "Polk County",
    "states": "IA",
-   "campuses": 1,
+   "campuses": 3,
    "rank": 3
   },
   "-1_40": {
    "bounds": [
-    -96.1451,
-    41.1149,
-    -96.0863,
+    -96.1458,
+    41.115,
+    -96.086,
     41.3464
    ],
    "center": [
-    -96.1151,
-    41.2343
+    -96.1157,
+    41.2314
    ],
-   "sampled_ha": 388.2,
+   "sampled_ha": 403.8,
    "classes": {
-    "farm": 240.9,
+    "farm": 256.1,
     "wood": 0.3,
-    "other": 0.7,
-    "dev85": 12.2,
-    "open": 134.1
+    "other": 0.8,
+    "dev85": 12.5,
+    "open": 134.2
    },
    "converted_by_year": [
     0.0,
-    0.09,
+    0.18,
     0.0,
     0.36,
     0.36,
     0.09,
     0.0,
     0.09,
-    0.09,
-    0.09,
-    0.0,
+    0.27,
+    0.99,
+    1.98,
     0.09,
     0.0,
     0.0,
     0.09,
     0.18,
-    0.0,
-    0.09,
+    0.18,
+    0.27,
     0.0,
     1.17,
     0.27,
@@ -245,23 +263,23 @@
     0.09,
     0.27,
     0.18,
-    0.09,
-    0.09,
+    0.27,
+    2.25,
     0.18,
     0.18,
     27.0,
     14.58,
-    35.55,
-    16.38,
-    50.58,
-    92.07,
+    38.97,
+    17.55,
+    54.0,
+    93.42,
     0.0,
     0.0
    ],
    "median_year": 2021,
    "counties": "Douglas County; Sarpy County",
    "states": "NE",
-   "campuses": 4,
+   "campuses": 13,
    "rank": 2
   }
  },

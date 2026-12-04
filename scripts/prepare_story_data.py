@@ -1,8 +1,8 @@
 """Build the browser assets in data/ from the national conversion screen outputs.
 
 The analysis inputs live outside this repository (the GSAPP assignment-3 project):
-  <source>/data/processed/national/*            national screen outputs
-  <source>/data/raw/campus_pixel_histories/*.npy annual NLCD class arrays
+  <source>/data/processed/national_sites/*       expanded site screen outputs (src/national_sites.py)
+  <source>/data/raw/site_pixel_histories/*.npy   annual NLCD class arrays
 
 Run from the repository root (needs geopandas, shapely, pyproj, pandas, numpy):
   python scripts/prepare_story_data.py --source "/path/to/assignment-3"
@@ -30,7 +30,8 @@ _ap.add_argument("--source", default=os.environ.get("SERVER_FARM_SOURCE",
 _ap.add_argument("--out", default=str(HERE.parent / "data"))
 _args, _ = _ap.parse_known_args()
 ROOT = Path(_args.source)
-NAT = ROOT / "data/processed/national"
+NAT = ROOT / "data/processed/national_sites"  # campus outlines + building-outline sites
+RAW = ROOT / "data/raw/site_pixel_histories"
 OUT = Path(_args.out)
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -73,7 +74,7 @@ def main() -> None:
                           px["first_developed_year"].clip(lower=0), 0).astype(int)
 
     # farmland split: NLCD class the year before persistent development (81 pasture/hay, 82 crops)
-    raw = {y: np.load(ROOT / f"data/raw/campus_pixel_histories/{y}.npy") for y in range(1985, 2025)}
+    raw = {y: np.load(RAW / f"{y}.npy") for y in range(1985, 2025)}
     fy = px["first_developed_year"].to_numpy()
     prior = np.array([raw[y - 1][i] if 1985 < y <= 2024 else 0 for i, y in enumerate(fy)])
     is_farm = px["cls"].to_numpy() == CODE["farm"]
@@ -112,13 +113,14 @@ def main() -> None:
     (OUT / "cells.geojson").write_text(json.dumps(dict(type="FeatureCollection", features=feats), separators=(",", ":")))
 
     # ---- campuses ------------------------------------------------------
-    camp = gpd.read_file(NAT / "campus_screen.gpkg").to_crs(4326)
-    bio = pd.read_csv(NAT / "campus_biodiversity_context.csv")[["record_id", "range_bird_richness_2015", "range_bird_richness_2015_cell"]]
+    camp = gpd.read_file(NAT / "site_screen.gpkg").to_crs(4326)
+    bio = pd.read_csv(ROOT / "data/processed/national/campus_biodiversity_context.csv")[["record_id", "range_bird_richness_2015", "range_bird_richness_2015_cell"]]
     camp = camp.merge(bio, on="record_id", how="left")
     cfeats = []
     for r in camp.itertuples():
         cfeats.append(dict(type="Feature", geometry=mapping(rnd(r.geometry)), properties=dict(
-            id=r.record_id, name=r.name if isinstance(r.name, str) and r.name else "Unnamed campus",
+            id=r.record_id, kind=r.kind, buildings=int(r.buildings) if pd.notna(r.buildings) else None,
+            name=r.name if isinstance(r.name, str) and r.name else (r.operator if isinstance(r.operator, str) and r.operator else "Unnamed site"),
             place=f"{r.county}, {r.state_abb}", ha=round(r.sampled_ha, 1),
             farm=round(r.agriculture_developed_ha + r.woodland_agriculture_developed_ha, 1),
             wood=round(r.woodland_developed_ha, 1), conv=round(r.candidate_conversion_ha, 1),
@@ -169,6 +171,8 @@ def main() -> None:
     (OUT / "story.json").write_text(json.dumps(dict(
         farm_split=farm_split,
         total_ha=round(total_ha, 2), pixels=int(len(px)), campuses=int(len(camp)),
+        campus_sites=int((camp.kind == "campus").sum()), building_sites=int((camp.kind == "buildings").sum()),
+        by_kind={k: {c: round(int(((px.cls == i) & px.site_id.isin(camp.record_id[camp.kind == k])).sum()) * PIXEL_HA, 1) for i, (c, _) in enumerate(CLASSES)} for k in ["campus", "buildings"]},
         classes=classes, regions=story, years=[1985, 2024],
     ), indent=1))
 
