@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=30">
+<link rel="stylesheet" href="story.css?v=33">
 </head>
 <body>
 <header class="topbar">
@@ -53,11 +53,6 @@
         <div class="frames-grid" id="framesGrid"></div>
         <div class="frames-ctl"><button id="flip" aria-label="Switch year">Show 2012</button><span class="small">Each frame is 1.2 km across · USDA NAIP</span></div>
       </div>
-      <div class="eco" id="eco" hidden>
-        <div class="eco-grid" id="ecoGrid"></div>
-        <div class="ecokey" id="ecoKey"></div>
-        <span class="small">Each line shows how many distinct species turn up as records accumulate (rarefaction of GBIF records, 2010–2025). Read the two lines at the same number of records to compare like with like.</span>
-      </div>
       <div class="legend" id="storylegend"></div>
       <div class="timeline" id="timeline" hidden>
         <button id="play" aria-label="Play timeline">▶</button>
@@ -103,7 +98,17 @@
         <h2>The campus covers the area of about 460 football fields</h2>
         <p>A hectare is a square 100 metres on a side, slightly less than two American football fields including end zones. The white tiles are football fields drawn at true scale. Only whole fields that fit inside the fence line are shown.</p>
         <p class="count"><b id="fieldCount">0</b> whole fields fit inside the fence line</p>
-        <p class="bridge">Across all 644 sites, converted farmland adds up to about 4,300 football fields. Zoomed out, the figure looks different.</p>
+        <p class="bridge">The fence line encloses more than fields. The campus also has to be wired and watered.</p>
+      </article>
+
+      <article class="step" data-step="draw" data-title="What it draws">
+        <p class="num">Altoona, Iowa · power and water</p>
+        <h2>The campus uses as much electricity as about 150,000 American homes</h2>
+        <p>Meta reports that its Altoona data centers used <b>1.59 million megawatt-hours</b> of electricity in 2024, 62 percent more than in 2020. That is an average draw of about 180 megawatts, roughly the annual consumption of 150,000 American households.</p>
+        <p>The supply is built into the site. Three <span class="sw" style="background:var(--pwr)"></span>MidAmerican Energy substations stand inside the campus fence, 9 kilometres of 161- and 345-kilovolt transmission line cross it, and a 345-kilovolt substation sits 300 metres away. Within 5 kilometres of the campus run 29 kilometres of 345-kilovolt line.</p>
+        <p>Meta also reports withdrawing <b>242 megalitres</b> of <span class="sw" style="background:var(--h2o)"></span>water at Altoona in 2024, about 175,000 gallons a day.</p>
+        <p class="small">Lines, substations and water features: OpenStreetMap, December 2026. Electricity and water: Meta, 2025 Environmental Data Index.</p>
+        <p class="bridge">Zoomed out, the farmland figure looks very different from the power figure.</p>
       </article>
 
       <article class="step" data-step="tiny" data-title="A scale check">
@@ -112,7 +117,25 @@
         <p>Zoom out from Altoona at true scale. The farmland beneath every mapped data center in the country, <span class="sw farm"></span><b>2,280 hectares</b> over four decades, fits in a square 4.8 kilometres on a side. Each small tile is one hectare.</p>
         <p>From 2001 to 2016 alone, the United States converted about <b>4.5 million hectares</b> of farm and ranch land to development, according to American Farmland Trust: a square 211 kilometres on a side. Nearly two-thirds went to <span class="sw" style="background:var(--sub)"></span>low-density housing. Data centers account for about <b>0.05 percent</b> of that total.</p>
         <p class="small">The mapped inventory undercounts data centers. Even a tenfold undercount would leave the share near half a percent.</p>
-        <p class="bridge">What distinguishes data centers is not how much farmland they take but what becomes of it. The largest cluster, in Northern Virginia, shows how.</p>
+        <p class="bridge">Farmland is the smallest of a data center’s demands. The larger draws are on the grid and on water, and most mapped sites already stand where one or the other is strained.</p>
+      </article>
+
+      <article class="step" data-step="gridrisk" data-title="Grid strain">
+        <p class="num">Electricity</p>
+        <h2>Six in ten mapped hectares lie where the grid is rated at high risk of shortfalls</h2>
+        <p>In January 2026 the North American Electric Reliability Corporation rated 13 of its 23 assessment areas at elevated or high risk of electricity shortfalls by 2030, and named data centers as the main driver of new demand. Of the 644 mapped sites, <b><span data-ex="grid_high.sites">396</span></b>, holding <b>60 percent</b> of their land, lie in regions rated <span class="sw" style="background:var(--risk-hi)"></span>high risk.</p>
+        <p>PJM, the grid operator serving Northern Virginia, holds 215 of them. MISO, which serves Altoona, is rated high risk from 2028.</p>
+        <p class="small">Ratings show the highest level each area reaches in 2026–2030 (NERC, 2025 Long-Term Reliability Assessment). Boundaries are approximated from EPA eGRID subregions.</p>
+        <p class="bridge">Water draws a different map.</p>
+      </article>
+
+      <article class="step" data-step="waterrisk" data-title="Water stress">
+        <p class="num">Water</p>
+        <h2>Nearly four in ten mapped hectares lie in watersheds already under high water stress</h2>
+        <p>The World Resources Institute’s Aqueduct index compares the water withdrawn in each watershed with the water renewably available there. <b><span data-ex="water_high.sites">255</span> sites</b>, covering <b>38 percent</b> of the mapped land, stand where withdrawals already exceed 40 percent of supply. They run from Arizona and New Mexico to Quincy, Washington, and include part of Northern Virginia.</p>
+        <p><b><span data-ex="both.sites">156</span> sites</b>, a fifth of the mapped land, face both high grid risk and high water stress.</p>
+        <p class="small">WRI Aqueduct 4.0 baseline water stress, by HydroBASINS level-6 watershed. Sites are assigned by the location of their outline’s interior point.</p>
+        <p class="bridge">Where they are built, data centers also change the ground itself. The largest cluster, in Northern Virginia, shows how.</p>
       </article>
 
       <article class="step" data-step="lou" data-title="Already zoned">
@@ -131,18 +154,8 @@
         <p>Loudoun County maps each parcel by use. Farmland made up 57 percent of the converted land beneath data-center parcels and 56 percent beneath residential subdivisions. The outcomes diverge. By 2024, converted land on data-center parcels averaged <b>64 percent</b> impervious cover, comparable with warehouses at 66 percent, against 42 percent in subdivisions, where yards, verges and street trees remain.</p>
         <figure class="cmp" id="cmpImp"></figure>
         <p><b>44 percent</b> of converted data-center cells are at least three-quarters impervious, compared with 2 percent of subdivision cells.</p>
-        <p class="bridge">Sealed ground is one measure. A second is what is still recorded living on these parcels.</p>
+        <p class="bridge">Loudoun is one county. Across the full inventory, the same sequence repeats.</p>
         <p class="small">Frames show one example of each use at the same 1.2-kilometre scale (USDA NAIP). The data center and the subdivision were both pasture in 2012; the warehouse site was wooded.</p>
-      </article>
-
-      <article class="step" data-step="eco" data-title="What lives there">
-        <p class="num">What lives there</p>
-        <h2>Data-center land is a blind spot in the biodiversity record</h2>
-        <p>Public biodiversity databases hold <b><span data-sp="suburb_equal_area.species">918</span> species</b> recorded since 2010 in Loudoun subdivisions covering 1,508 hectares, and <b><span data-sp="data_center.species">257</span></b> on the county’s data-center parcels, which cover the same area. The gap reflects who is looking. Subdivisions produced <span data-sp="suburb_equal_area.records">17,919</span> records, mostly from residents using eBird and iNaturalist; fenced data-center parcels produced <span data-sp="data_center.records">875</span>.</p>
-        <figure class="cmp effort" id="ecoBars"></figure>
-        <p>At equal effort, the difference disappears: a random draw of 875 subdivision records would be expected to yield about 187 species. The data-center parcels yielded 257, many of them from fields and woodland edges not yet built over.</p>
-        <p class="small">Source: GBIF.org occurrence records inside 122 data-center parcels and a fixed random draw of 59 subdivisions of equal total area. Records measure observation, not abundance.</p>
-        <p class="bridge">A third of data-center land stays open, yet almost no one records what lives on it. Whether that ground could be planted, linked and monitored as native grassland is an open design question.</p>
       </article>
 
       <article class="step" data-step="end" data-title="The atlas">
@@ -150,7 +163,7 @@
         <h2>Data centers are not the largest consumers of farmland, but they are among the most complete</h2>
         <p>The pattern holds across the mapped inventory. Open ground, most often farmland, has been converted largely to roof and pavement, and half of it was first recorded as developed in 2018 or later. Each dot represents a real location, and the map that follows allows each of the 644 sites to be examined individually.</p>
         <button class="cta" data-tab="map">Open the map →</button>
-        <p class="bridge">A next line of inquiry is water: mapped streams run for 38 kilometres inside 71 of these sites.</p>
+        <p class="bridge">A next line of inquiry is the grid build-out itself: the transmission lines and substations now planned across farmland to serve these sites.</p>
         <p class="small">The first year a cell is recorded as developed is not a construction date, and a change in cover beneath a site does not by itself establish that the data center caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
       </article>
     </div>
@@ -171,15 +184,13 @@
       <p class="small">Each circle is a mapped site, sized by its area and coloured by how much of it was farmland. Zoom in, or pick a site from the list, to see its 30 m cells coloured by what they were before development.</p>
       <div class="ctrl">
         <label class="switch"><input type="checkbox" id="sat"> Satellite imagery</label>
-        <label class="switch"><input type="checkbox" id="bio"> Biodiversity records (GBIF)</label>
-        <div class="biobox" id="bioBox" hidden>
-          <select id="bioTaxon" aria-label="Species group">
-            <option value="">All species</option><option value="212">Birds</option><option value="6">Plants</option>
-            <option value="216">Insects</option><option value="359">Mammals</option><option value="131">Amphibians</option>
-          </select>
-          <span class="bioramp"><i></i>fewer → more records, 2010–2025</span>
-          <span class="small">Records of observed species, mostly eBird and iNaturalist. They show where people have looked as much as where species live.</span>
-        </div>
+        <fieldset class="ctx" id="ctx">
+          <legend>Context layer</legend>
+          <label><input type="radio" name="ctx" value="" checked> None</label>
+          <label><input type="radio" name="ctx" value="grid"> Grid reliability risk</label>
+          <label><input type="radio" name="ctx" value="water"> Water stress</label>
+          <div class="ctxkey" id="ctxKey"></div>
+        </fieldset>
         <button class="ghost" id="resetView">Show whole U.S.</button>
         <label class="switch"><input type="checkbox" id="timelineOn"> Show conversion over time</label>
         <div class="timeline inline" id="mtimeline" hidden>
@@ -206,17 +217,18 @@
   <p><b>Crops or grass.</b> For farmland cells converted 2009–2022, the USDA Cropland Data Layer (via Microsoft Planetary Computer) for the year before development was sampled at each cell centre. Corn and soybeans make up 76% of those cells near Altoona and 83% near Omaha; around Loudoun the most common class is grass/pasture. This check covers the campus outlines only.</p>
   <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>National comparison.</b> American Farmland Trust, <i>Farms Under Threat: The State of the States</i> (2020): about 11 million acres (≈4.5 million ha) of agricultural land converted 2001–2016, nearly 7 million acres to low-density residential. AFT combines land cover with Census housing density, so the comparison is one of order of magnitude.</p>
-  <p><b>What lives there.</b> For each of Loudoun’s 122 data-center parcels and 338 subdivisions, the GBIF occurrence API returned every species recorded inside the polygon between 2010 and 2025, with record counts (no raw occurrences were downloaded). Species are grouped by GBIF taxonomy. For an equal-area comparison, subdivisions were drawn in a fixed random order until their area matched the data-center parcels (59 subdivisions, 1,508 ha). Richness at equal effort is Hurlbert’s rarefaction to the data-center record count. Two subdivision queries failed and are excluded. Records concentrate where people live and look, so they measure observation as much as presence.</p>
-  <p><b>Biodiversity layer.</b> The map’s biodiversity layer draws live density tiles from the GBIF occurrence map API (records 2010–2025, hexagonal bins), optionally filtered to one group. Occurrence records reflect observer effort, so dense hexagons mark well-surveyed places as much as species-rich ones.</p>
+  <p><b>Power and water at Altoona.</b> Transmission lines, substations, power plants, waterways, water bodies and water towers within about 12 km of the campus come from OpenStreetMap (Overpass extract, 4 December 2026), so coverage depends on local mapping. Electricity use (1,585,392 MWh in 2024; 980,000 MWh in 2020) and water withdrawal (242 megalitres in 2024) are Meta’s own figures for the Altoona site, from its 2025 Environmental Data Index. The household comparison uses the U.S. Energy Information Administration’s average residential consumption of about 10,800 kWh a year.</p>
+  <p><b>Grid reliability risk.</b> NERC’s 2025 Long-Term Reliability Assessment (January 2026) rates each assessment area high, elevated or normal risk of resource shortfalls; the map shows the highest rating in 2026–2030 (Figure 1 and Table 1). NERC publishes no boundaries, so areas were rebuilt from EPA eGRID 2023 subregions and split by state where a subregion straddles two areas (Virginia to PJM, the Carolinas to SERC-East; Nebraska and Kansas to SPP; Idaho, Nevada and Utah to WECC-Basin). Boundaries are approximate.</p>
+  <p><b>Water stress.</b> WRI Aqueduct 4.0 baseline annual water stress (withdrawals as a share of available renewable supply), by HydroBASINS level-6 watershed. “High” is 40–80 percent; “extremely high” is above 80 percent. Each site is assigned to the watershed and grid area containing an interior point of its outline.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
   <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a site today does not establish that the data center caused it.</p>
   <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · USDA NASS Cropland Data Layer · Loudoun County GIS, Existing Land Use (2025) and Buildings · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
-  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Opening frames: <code>scripts/altoona_naip_frames.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison and species records: <code>scripts/loudoun/</code>.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Opening frames: <code>scripts/altoona_naip_frames.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>. Power, grid and water: <code>scripts/energy/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=30"></script>
+<script src="story.js?v=33"></script>
 </body>
 </html>

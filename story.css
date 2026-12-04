@@ -7,6 +7,10 @@
   --farm: #c9ec2a;
   --pasture: #e39a2d;
   --dc: #6c3fd1;
+  --pwr: #ffd23f;
+  --h2o: #4fc3f7;
+  --risk-hi: #d7301f;
+  --risk-el: #f39c4a;
   --wh: #2f86b8;
   --sub: #f2a65a;
   --wood: #2f4a37;
@@ -274,3 +278,9 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
 .eco .dr em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 @media (max-width: 760px) { .eco .dr { grid-template-columns: 96px 1fr 64px; } }
 .eco-grid figure.acc svg { position: static; }
+/* explorer: context layer switch */
+.ctx { border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px 6px; margin: 8px 0; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.ctx legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+.ctx label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.ctxkey { font-size: 12px; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.ctxkey:empty { display: none; }

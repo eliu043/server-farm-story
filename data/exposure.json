@@ -1,0 +1,189 @@
+{
+ "sites": 644,
+ "ha": 6779.2,
+ "water": {
+  "0.0": {
+   "sites": 193,
+   "ha": 2690.2,
+   "farm_ha": 1255.3
+  },
+  "1.0": {
+   "sites": 82,
+   "ha": 464.6,
+   "farm_ha": 22.2
+  },
+  "2.0": {
+   "sites": 104,
+   "ha": 974.2,
+   "farm_ha": 248.9
+  },
+  "3.0": {
+   "sites": 159,
+   "ha": 1568.2,
+   "farm_ha": 489.4
+  },
+  "4.0": {
+   "sites": 96,
+   "ha": 1037.1,
+   "farm_ha": 229.4
+  },
+  "nan": {
+   "sites": 10,
+   "ha": 44.9,
+   "farm_ha": 34.2
+  }
+ },
+ "grid": {
+  "elevated": {
+   "sites": 71,
+   "ha": 822.5,
+   "farm_ha": 406.2
+  },
+  "high": {
+   "sites": 396,
+   "ha": 4052.7,
+   "farm_ha": 1404.4
+  },
+  "normal": {
+   "sites": 171,
+   "ha": 1899.5,
+   "farm_ha": 469.0
+  },
+  "nan": {
+   "sites": 6,
+   "ha": 4.4,
+   "farm_ha": 0.0
+  }
+ },
+ "grid_area": {
+  "ERCOT": {
+   "sites": 64,
+   "ha": 356.0,
+   "farm_ha": 53.0
+  },
+  "MISO": {
+   "sites": 47,
+   "ha": 767.1,
+   "farm_ha": 394.9
+  },
+  "NPCC-New England": {
+   "sites": 10,
+   "ha": 6.8,
+   "farm_ha": 0.0
+  },
+  "NPCC-New York": {
+   "sites": 13,
+   "ha": 11.3,
+   "farm_ha": 0.1
+  },
+  "PJM": {
+   "sites": 215,
+   "ha": 1793.1,
+   "farm_ha": 687.2
+  },
+  "SERC-Central": {
+   "sites": 22,
+   "ha": 818.7,
+   "farm_ha": 429.2
+  },
+  "SERC-East": {
+   "sites": 16,
+   "ha": 253.0,
+   "farm_ha": 59.8
+  },
+  "SERC-Florida Peninsula": {
+   "sites": 10,
+   "ha": 4.0,
+   "farm_ha": 1.1
+  },
+  "SERC-Southeast": {
+   "sites": 25,
+   "ha": 189.2,
+   "farm_ha": 2.4
+  },
+  "SPP": {
+   "sites": 32,
+   "ha": 551.4,
+   "farm_ha": 346.3
+  },
+  "WECC-Basin": {
+   "sites": 12,
+   "ha": 387.6,
+   "farm_ha": 5.0
+  },
+  "WECC-California": {
+   "sites": 49,
+   "ha": 67.9,
+   "farm_ha": 7.1
+  },
+  "WECC-Northwest": {
+   "sites": 58,
+   "ha": 749.0,
+   "farm_ha": 264.2
+  },
+  "WECC-Rocky Mountain": {
+   "sites": 18,
+   "ha": 204.8,
+   "farm_ha": 3.2
+  },
+  "WECC-Southwest": {
+   "sites": 47,
+   "ha": 614.9,
+   "farm_ha": 25.9
+  },
+  "nan": {
+   "sites": 6,
+   "ha": 4.4,
+   "farm_ha": 0.0
+  }
+ },
+ "water_high": {
+  "sites": 255,
+  "ha": 2605.3
+ },
+ "grid_high": {
+  "sites": 396,
+  "ha": 4052.7
+ },
+ "both": {
+  "sites": 156,
+  "ha": 1460.4
+ },
+ "labels": {
+  "-1": "Arid and low water use",
+  "0": "Low (<10%)",
+  "1": "Low-medium (10-20%)",
+  "2": "Medium-high (20-40%)",
+  "3": "High (40-80%)",
+  "4": "Extremely high (>80%)"
+ },
+ "clusters": {
+  "31_38": {
+   "sites": 79,
+   "grid": "PJM",
+   "water": {
+    "0.0": 51,
+    "3.0": 28
+   }
+  },
+  "-1_40": {
+   "sites": 13,
+   "grid": "SPP",
+   "water": {
+    "0.0": 13
+   }
+  },
+  "4_41": {
+   "sites": 3,
+   "grid": "MISO",
+   "water": {
+    "0.0": 3
+   }
+  }
+ },
+ "altoona": {
+  "area": "MISO",
+  "risk": "high",
+  "bws_cat": 0.0
+ }
+}

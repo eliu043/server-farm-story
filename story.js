@@ -40,9 +40,11 @@
   Promise.all([
     load("data/story.json"), load("data/dots.json"), load("data/cells.geojson"),
     load("data/campuses.geojson"), load("data/regions.geojson"),
-    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"), load("data/species.json"),
-  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, species]) => {
-    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, species };
+    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"),
+    load("data/altoona_infra.geojson"), load("data/grid_risk.geojson"), load("data/water_stress.geojson"),
+    load("data/site_risk.json"), load("data/exposure.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, infra, gridRisk, waterStress, siteRisk, exposure };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -173,7 +175,10 @@
     initCompare(D);
     const frameBox = document.getElementById("frames");
     const single = initSingle(D.altoona);
-    const ecoView = initEco(D);
+    document.querySelectorAll("[data-ex]").forEach(el => {
+      const v = el.dataset.ex.split(".").reduce((o, k) => o && o[k], D.exposure);
+      if (typeof v === "number") el.textContent = fmt(v);
+    });
     let scaleView = { show() {} };
     const louB = bbox2(D.louUses);
     const altoona = D.campuses.features.find(f => f.properties.id === D.altoona.id);
@@ -206,6 +211,12 @@
         layout: { visibility: "none" },
         paint: { "fill-extrusion-color": COL.dc, "fill-extrusion-opacity": 0.85, "fill-extrusion-height": 0,
           "fill-extrusion-height-transition": { duration: 350 } } });
+      addContext(map, D, "cells");
+      map.addSource("sitepts", { type: "geojson", data: sitePoints(D) });
+      map.addLayer({ id: "sitepts", type: "circle", source: "sitepts", layout: { visibility: "none" },
+        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.6, 6, 4], "circle-color": COL.dev,
+          "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } });
+      addInfra(map, D);
       scaleView = initScaleSquares(map, D.altoona.center, () => current === "tiny", on => {
         map.setLayoutProperty("sat", "visibility", on ? "visible" : "none"); labelsOnImagery(map, on); });
       ["cells", "campus-line", "regions"].forEach(id => setOpacity(map, id, 0));
@@ -217,6 +228,7 @@
     // camera: frame bounds, optionally tilted and turned; flat steps always reset pitch and bearing
     const fit = (b, pad = 60, dur = 2000, { pitch = 0, bearing = 0, dz = 0 } = {}) => {
       const c = map.cameraForBounds(b, { padding: storyPadding(pad), maxZoom: 15.5, bearing });
+      if (!c) return; // map hidden (another tab is open)
       const opt = { center: c.center, zoom: Math.min(15.5, c.zoom + dz), bearing, pitch, essential: true };
       if (dur === 0) map.jumpTo(opt); else map.flyTo({ ...opt, duration: dur, curve: 1.3 });
     };
@@ -227,19 +239,23 @@
       if (step === current) return;
       const prev = current; current = step;
       stopPlay();
-      const onSat = ["altoona", "scale", "lou"].includes(step) || (step === "tiny" && prev === "scale");
+      const onSat = ["altoona", "scale", "draw", "lou"].includes(step) || (step === "tiny" && (prev === "scale" || prev === "draw"));
       const isLou = step === "sealed";
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
       if (step === "sealed") flipFrames(true);
       // zooming in from the national map: fly first, then lay the photo pair over the arrival point
       single.show(step === "altoona", prev === "where" ? 3400 : 300);
-      ecoView.show(step === "eco");
       tl.hidden = step !== "lou";
       if (step !== "tiny") scaleView.show(false);
       map.setLayoutProperty("cells3d", "visibility", step === "lou" ? "visible" : "none");
       map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
+      map.setPaintProperty("sat", "raster-brightness-max", step === "draw" ? 0.45 : 1);
       labelsOnImagery(map, onSat);
+      INFRA.forEach(id => map.setLayoutProperty(id, "visibility", step === "draw" ? "visible" : "none"));
+      ["gridrisk", "gridrisk-line"].forEach(id => map.setLayoutProperty(id, "visibility", step === "gridrisk" ? "visible" : "none"));
+      map.setLayoutProperty("waterrisk", "visibility", step === "waterrisk" ? "visible" : "none");
+      map.setLayoutProperty("sitepts", "visibility", step === "gridrisk" || step === "waterrisk" ? "visible" : "none");
       setOpacity(map, "cells", step === "lou" ? 1 : 0);
       setOpacity(map, "campus-line", step === "scale" || step === "lou" ? 1 : 0);
       setOpacity(map, "regions", step === "where" ? 1 : 0);
@@ -263,11 +279,21 @@
         flat(prev === "farm" ? 0 : 1200);
         dotsLayer.to({ mode: "map", show: ["farm", "wood"], alpha: 0.9 });
         legend.innerHTML = legendHTML(["farm", "wood"]) + `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Converted per 50 km cell</div>`;
+      } else if (step === "draw") {
+        veil.style.opacity = 0;
+        dotsLayer.to({ mode: "map", show: [], alpha: 0 });
+        fit([[-93.585, 41.632], [-93.44, 41.708]], 30, 2400, { pitch: 38, bearing: -12 });
+        legend.innerHTML = INFRA_LEGEND;
+      } else if (step === "gridrisk" || step === "waterrisk") {
+        veil.style.opacity = 0;
+        dotsLayer.to({ mode: "map", show: [], alpha: 0 });
+        flat(prev === "tiny" ? 2600 : 1200);
+        legend.innerHTML = CTX_LEGEND[step === "gridrisk" ? "grid" : "water"] + `<div><span class="sw" style="background:${COL.dev};border:1px solid #fff"></span>Mapped data-center site</div>`;
       } else if (step === "tiny") {
         // zoom out from the Altoona fields: first the 2,280 one-hectare tiles, then national farmland loss
         veil.style.opacity = 0;
         dotsLayer.to({ mode: "map", show: [], alpha: 0 });
-        scaleView.show(true, prev === "scale");
+        scaleView.show(true, prev === "scale" || prev === "draw");
         legend.innerHTML = `<div><span class="sw farm" style="border-radius:1px"></span>Farmland under mapped data centers, 1985–2024</div>
           <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Converted to low-density housing, 2001–2016</div>
           <div><span class="sw" style="background:#e4e2da;border-radius:1px"></span>Converted to other development, 2001–2016</div>`;
@@ -286,11 +312,6 @@
         setYear(1985);
         map.once("moveend", () => { if (current !== step) return; play();
           map.easeTo({ bearing: 12, duration: 9000, easing: t => t, essential: true }); });
-      } else if (step === "eco") {
-        veil.style.opacity = 0.94;
-        dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
-        fit(louB, 30, 1200);
-        legend.innerHTML = "";
       } else if (isLou) {
         veil.style.opacity = 0.92;
         dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
@@ -472,75 +493,6 @@
           map.flyTo({ ...far(), duration: 4200, curve: 1.2, essential: true });
         }, 900);
       });
-    } };
-  }
-
-  // species accumulation (rarefaction) curves: data-center parcels vs an equal area of subdivisions (GBIF)
-  const GROUP_LAB = { birds: "Birds", plants: "Plants", insects: "Insects", mammals: "Mammals",
-    "reptiles & amphibians": "Reptiles & amphibians", fungi: "Fungi", other: "Other" };
-  function lnG(z) { // Lanczos log-gamma
-    const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
-      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-    z -= 1; let x = c[0]; for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
-    const t = z + g + 0.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-  }
-  const lnC = (n, k) => lnG(n + 1) - lnG(k + 1) - lnG(n - k + 1);
-  function rarefy(counts, n) { // Hurlbert expected species in n records
-    const N = counts.reduce((a, b) => a + b, 0), base = lnC(N, n);
-    return counts.reduce((s, ni) => s + (N - ni < n ? 1 : 1 - Math.exp(lnC(N - ni, n) - base)), 0);
-  }
-  function initEco(D) {
-    const S = D.species, box = document.getElementById("eco"), grid = document.getElementById("ecoGrid");
-    const sm = S.summary, dc = sm.data_center, sb = sm.suburb_equal_area, EQ = sm.rarefied_to_records;
-    const counts = k => Object.values(S.network[k]).flat().map(([, c]) => c);
-    const W = 640, H = 380, L = 52, R = 150, T = 34, B = 46, XMAX = 20000, YMAX = 1000;
-    const X = n => L + (Math.log10(n) / Math.log10(XMAX)) * (W - L - R), Y = s => H - B - (s / YMAX) * (H - T - B);
-    const curve = (k, N) => { const pts = []; for (let i = 0; i <= 70; i++) { const n = Math.max(1, Math.round(Math.pow(N, i / 70)));
-        pts.push(`${X(n).toFixed(1)},${Y(rarefy(counts(k), n)).toFixed(1)}`); } return "M" + pts.join("L"); };
-    const xt = [1, 10, 100, 1000, 10000].map(v => `<line class="gr" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(v)}" y="${H - B + 16}" text-anchor="middle">${fmt(v)}</text>`).join("");
-    const yt = [0, 250, 500, 750, 1000].map(v => `<line class="gr" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("");
-    const end = (n, s, col, t1, t2, dy = 0) => `<circle cx="${X(n)}" cy="${Y(s)}" r="5" fill="${col}"/>
-      <text class="lab" x="${X(n) + 10}" y="${Y(s) + 4 + dy}" fill="${col}">${t1}</text><text class="sub" x="${X(n) + 10}" y="${Y(s) + 19 + dy}">${t2}</text>`;
-    const chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Species found as records accumulate. Data-center parcels: ${dc.species} species from ${fmt(dc.records)} records. Subdivisions of the same area: ${sb.species} species from ${fmt(sb.records)} records, about ${Math.round(sb.rarefied_species)} at ${fmt(EQ)} records.">
-      ${yt}${xt}
-      <text class="axt" x="${L}" y="${T - 14}">Species found</text>
-      <text class="axt" x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Records collected (log scale)</text>
-      <line class="eq" x1="${X(EQ)}" x2="${X(EQ)}" y1="${T}" y2="${H - B}"/>
-      <text class="eqt" x="${X(EQ) - 6}" y="${T + 10}" text-anchor="end">Equal effort:</text>
-      <text class="eqt" x="${X(EQ) - 6}" y="${T + 24}" text-anchor="end">${fmt(EQ)} records</text>
-      <path class="cv" d="${curve("suburb_equal_area", sb.records)}" stroke="${COL.sub}" pathLength="1"/>
-      <path class="cv" d="${curve("data_center", dc.records)}" stroke="${COL.dc}" pathLength="1"/>
-      <g class="ends">
-        <circle cx="${X(EQ)}" cy="${Y(sb.rarefied_species)}" r="4" fill="var(--paper)" stroke="${COL.sub}" stroke-width="2"/>
-        <text class="mk" x="${X(EQ) + 8}" y="${Y(sb.rarefied_species) + 16}" fill="${COL.sub}">${Math.round(sb.rarefied_species)}</text>
-        ${end(dc.records, dc.species, COL.dc, "Data-center parcels", `${dc.species} species · ${fmt(dc.records)} records`, -6)}
-        ${end(sb.records, sb.species, COL.sub, "Subdivisions", `${sb.species} species · ${fmt(sb.records)} records`)}
-      </g></svg>`;
-    const groups = S.groups.filter(g => dc.species_by_group[g] + sb.species_by_group[g] > 0);
-    const gmax = Math.max(...groups.map(g => Math.max(dc.species_by_group[g], sb.species_by_group[g])));
-    const dumb = groups.map(g => { const a = dc.species_by_group[g], b = sb.species_by_group[g], pa = 100 * a / gmax, pb = 100 * b / gmax;
-      return `<div class="dr"><span>${GROUP_LAB[g] || g}</span><span class="tr"><i style="left:${Math.min(pa, pb)}%;width:${Math.abs(pb - pa)}%"></i>
-        <b style="left:${pb}%;background:${COL.sub}" title="Subdivisions: ${b}"></b><b style="left:${pa}%;background:${COL.dc}" title="Data centers: ${a}"></b></span>
-        <em><span style="color:${COL.dc}">${a}</span> · <span style="color:${COL.sub}">${b}</span></em></div>`; }).join("");
-    grid.innerHTML = `<figure class="acc"><figcaption><b>Subdivisions log more species because more people look there</b></figcaption>${chart}</figure>
-      <figure class="dumb"><figcaption><b>Species recorded, by group</b> <span class="k"><span class="sw" style="background:${COL.dc}"></span>Data-center parcels <span class="sw" style="background:${COL.sub}"></span>Subdivisions, same area</span></figcaption>${dumb}</figure>`;
-    document.getElementById("ecoKey").innerHTML = "";
-    const row = (label, a, b, fmtv = fmt) => { const m = Math.max(a, b);
-      return `<div class="pair"><span class="lab">${label}</span>
-        <div class="row"><span>Data centers</span><span class="bar"><span style="width:${100 * a / m}%;background:${COL.dc}"></span></span><b>${fmtv(a)}</b></div>
-        <div class="row"><span>Subdivisions</span><span class="bar"><span style="width:${100 * b / m}%;background:${COL.sub}"></span></span><b>${fmtv(b)}</b></div></div>`; };
-    document.getElementById("ecoBars").innerHTML = row("Records, 2010–2025", dc.records, sb.records) + row("Species recorded", dc.species, sb.species) +
-      row(`Species expected at equal effort (${fmt(EQ)} records)`, dc.rarefied_species, sb.rarefied_species, v => fmt(Math.round(v)));
-    document.querySelectorAll("[data-sp]").forEach(el => {
-      const [k, f] = el.dataset.sp.split("."), v = sm[k][f];
-      el.textContent = typeof v === "number" ? fmt(v) : v;
-    });
-    let t = null;
-    return { show(on) {
-      if (on === !box.hidden && on === box.classList.contains("grow")) return;
-      clearTimeout(t);
-      if (on) { box.hidden = false; t = setTimeout(() => box.classList.add("grow"), 80); }
-      else { box.classList.remove("grow"); box.hidden = true; }
     } };
   }
 
@@ -762,17 +714,77 @@
     return [[x0, y0], [x1, y1]];
   }
 
+  /* ------------------------------------------- power, water and risk context */
+  const PWR = "#ffd23f", H2O = "#4fc3f7";
+  const RISK_HI = "#d7301f", RISK_EL = "#f39c4a";
+  const WS = [[-1, "#d4cec2", "Arid, low water use"], [0, "#eaf2f8", "Low (under 10%)"], [1, "#bcd6ea", "Low to medium (10–20%)"],
+    [2, "#78acd6", "Medium to high (20–40%)"], [3, "#3373b5", "High (40–80%)"], [4, "#0e3f7e", "Extremely high (over 80%)"]];
+  const CTX_LEGEND = {
+    grid: `<div><b>Risk of electricity shortfall, 2026–2030</b></div>
+      <div><span class="sw" style="background:${RISK_HI};border-radius:1px"></span>High (NERC)</div>
+      <div><span class="sw" style="background:${RISK_EL};border-radius:1px"></span>Elevated</div>
+      <div><span class="sw" style="background:#e8e7e1;border:1px solid #ccc;border-radius:1px"></span>Normal</div>`,
+    water: `<div><b>Baseline water stress (WRI Aqueduct)</b></div>` +
+      WS.slice().reverse().map(([, c, l]) => `<div><span class="sw" style="background:${c};border-radius:1px"></span>${l}</div>`).join(""),
+  };
+  const INFRA = ["infra-water", "infra-ww", "infra-river", "infra-stream", "infra-line-glow", "infra-line", "infra-sub", "infra-plant", "infra-tower", "infra-dc", "infra-label"];
+  const INFRA_LEGEND = `<div><span class="sw" style="background:${PWR};height:3px;border-radius:0"></span>Transmission line, 345 kV</div>
+    <div><span class="sw" style="background:${PWR};height:2px;border-radius:0;opacity:.8"></span>161 kV and 69 kV</div>
+    <div><span class="sw" style="background:${PWR};border-radius:1px"></span>Substation</div>
+    <div><span class="sw" style="background:#ff7a1a;border-radius:1px"></span>Power plant</div>
+    <div><span class="sw" style="background:${H2O};border-radius:1px"></span>Streams, ponds and water towers</div>
+    <div><span class="sw" style="background:none;border:1.5px solid #fff;border-radius:1px"></span>Meta data halls</div>`;
+  function addContext(map, D, before) {
+    map.addSource("gridrisk", { type: "geojson", data: D.gridRisk });
+    map.addLayer({ id: "gridrisk", type: "fill", source: "gridrisk", layout: { visibility: "none" },
+      paint: { "fill-color": ["match", ["get", "risk"], "high", RISK_HI, "elevated", RISK_EL, "#e8e7e1"],
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, ["match", ["get", "risk"], "normal", 0.35, 0.55], 11, 0.12] } }, before);
+    map.addLayer({ id: "gridrisk-line", type: "line", source: "gridrisk", layout: { visibility: "none" },
+      paint: { "line-color": "#ffffff", "line-width": 1.2 } }, before);
+    map.addSource("waterrisk", { type: "geojson", data: D.waterStress });
+    map.addLayer({ id: "waterrisk", type: "fill", source: "waterrisk", layout: { visibility: "none" },
+      paint: { "fill-color": ["match", ["get", "c"], ...WS.flatMap(([k, c]) => [k, c]), "rgba(0,0,0,0)"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 0.15] } }, before);
+  }
+  function sitePoints(D) {
+    return { type: "FeatureCollection", features: D.campuses.features.map(f => {
+      const b = bbox(f.geometry), r = D.siteRisk[f.properties.id] || [];
+      return { type: "Feature", properties: { id: f.properties.id, w: r[0], a: r[1] },
+        geometry: { type: "Point", coordinates: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] } }; }) };
+  }
+  function addInfra(map, D) {
+    map.addSource("infra", { type: "geojson", data: D.infra });
+    const k = v => ["==", ["get", "k"], v], hide = { visibility: "none" };
+    map.addLayer({ id: "infra-water", type: "fill", source: "infra", filter: k("water"), layout: hide, paint: { "fill-color": H2O, "fill-opacity": 0.55 } });
+    map.addLayer({ id: "infra-ww", type: "fill", source: "infra", filter: k("wastewater"), layout: hide, paint: { "fill-color": H2O, "fill-opacity": 0.3, "fill-outline-color": H2O } });
+    map.addLayer({ id: "infra-river", type: "line", source: "infra", filter: k("river"), layout: hide, paint: { "line-color": H2O, "line-width": 2.2, "line-opacity": 0.9 } });
+    map.addLayer({ id: "infra-stream", type: "line", source: "infra", filter: k("stream"), layout: hide, paint: { "line-color": H2O, "line-width": 0.9, "line-opacity": 0.75 } });
+    const lw = ["match", ["get", "kv"], 345, 3.4, 161, 2.1, 69, 1.2, 0.8];
+    map.addLayer({ id: "infra-line-glow", type: "line", source: "infra", filter: k("line"), layout: { ...hide, "line-cap": "round" },
+      paint: { "line-color": PWR, "line-width": ["*", lw, 3.5], "line-blur": 6, "line-opacity": 0.35 } });
+    map.addLayer({ id: "infra-line", type: "line", source: "infra", filter: k("line"), layout: { ...hide, "line-cap": "round" },
+      paint: { "line-color": PWR, "line-width": lw, "line-opacity": ["match", ["get", "kv"], 345, 1, 161, 0.9, 0.7] } });
+    map.addLayer({ id: "infra-sub", type: "fill", source: "infra", filter: k("substation"), layout: hide, paint: { "fill-color": PWR, "fill-opacity": 0.9 } });
+    map.addLayer({ id: "infra-plant", type: "fill", source: "infra", filter: k("plant"), layout: hide, paint: { "fill-color": "#ff7a1a", "fill-opacity": 0.85 } });
+    map.addLayer({ id: "infra-dc", type: "line", source: "infra", filter: k("dc"), layout: hide, paint: { "line-color": "#ffffff", "line-width": 1.6 } });
+    map.addLayer({ id: "infra-tower", type: "circle", source: "infra", filter: k("tower"), layout: hide,
+      paint: { "circle-radius": 4, "circle-color": H2O, "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
+    map.addLayer({ id: "infra-label", type: "symbol", source: "infra",
+      filter: ["all", ["has", "n"], ["in", ["get", "k"], ["literal", ["substation", "plant"]]]],
+      layout: { ...hide, "text-field": ["case", [">", ["get", "kv"], 0], ["concat", ["get", "n"], "\n", ["to-string", ["get", "kv"]], " kV"], ["get", "n"]],
+        "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9 },
+      paint: { "text-color": "#fff4c2", "text-halo-color": "rgba(0,0,0,.85)", "text-halo-width": 1.4 } });
+  }
+
   /* -------------------------------------------------------------- explorer */
   // site bubbles: area -> radius (px), farmland share -> colour; merge into clusters when zoomed out
   const SITE_R = ha => ["+", 4, ["*", 1.5, ["sqrt", ha]]];
   const FARM_RAMP = share => ["interpolate", ["linear"], share, 0, "#e9e9e2", 0.5, "#dff07c", 1, COL.farm];
-  function sitePopupHTML(p) {
+  function sitePopupHTML(p, extra = "") {
     const pf = p.ha ? Math.round(100 * p.farm / p.ha) : 0;
     return `<h3>${p.name}</h3><div>${p.place}${p.kind === "buildings" ? ` · ${p.buildings} building outline${p.buildings > 1 ? "s" : ""}` : " · campus outline"}</div>
       <div style="margin-top:6px">${p.ha} ha mapped · <b>${p.farm}</b> ha (${pf}%) farmland, <b>${p.wood}</b> ha woodland before development</div>
-      ${p.year && p.year !== "null" ? `<div>Median first developed year: ${p.year}</div>` : ""}`;
+      ${p.year && p.year !== "null" ? `<div>Median first developed year: ${p.year}</div>` : ""}${extra}`;
   }
-  const gbifTiles = taxonKey => "https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@2x.png?srs=EPSG:3857&bin=hex&hexPerTile=48&style=purpleYellow-noborder.poly&year=2010,2025" + (taxonKey ? "&taxonKey=" + taxonKey : "");
   function initExplorer(D) {
     const map = new maplibregl.Map({ container: "explore", style: STYLE, bounds: US,
       fitBoundsOptions: { padding: 30 }, dragRotate: false, attributionControl: { compact: true } });
@@ -799,9 +811,14 @@
     map.on("load", () => {
       addData(map, D, { regionsMaxZoom: 0 });
       map.setLayoutProperty("regions", "visibility", "none");
-      map.addSource("gbif", { type: "raster", tileSize: 512, tiles: [gbifTiles("")],
-        attribution: "Biodiversity records © GBIF.org" });
-      map.addLayer({ id: "gbif", type: "raster", source: "gbif", layout: { visibility: "none" }, paint: { "raster-opacity": 0.75 } }, "cells");
+      addContext(map, D);
+      const ctxKey = document.getElementById("ctxKey");
+      document.querySelectorAll('#ctx input[name="ctx"]').forEach(r => r.addEventListener("change", () => {
+        const v = document.querySelector('#ctx input[name="ctx"]:checked').value;
+        ["gridrisk", "gridrisk-line"].forEach(id => map.setLayoutProperty(id, "visibility", v === "grid" ? "visible" : "none"));
+        map.setLayoutProperty("waterrisk", "visibility", v === "water" ? "visible" : "none");
+        ctxKey.innerHTML = v ? CTX_LEGEND[v] + `<div class="small">${v === "grid" ? "NERC 2025 Long-Term Reliability Assessment; boundaries approximate." : "Withdrawals as a share of renewable supply, by watershed."}</div>` : "";
+      }));
       map.addLayer({ id: "campus-sel", type: "line", source: "campuses", filter: ["==", ["get", "id"], ""],
         paint: { "line-color": "#ff4f9a", "line-width": 3 } });
       map.addSource("sites", { type: "geojson", data: pts, cluster: true, clusterMaxZoom: 10, clusterRadius: 26,
@@ -842,7 +859,10 @@
       const c = centre(it.b);
       map.setFilter("campus-sel", ["==", ["get", "id"], id]);
       marker.setLngLat(c).addTo(map);
-      pop.setLngLat(c).setHTML(sitePopupHTML(it.p)).addTo(map);
+      const rk = D.siteRisk[id] || [], ga = D.gridRisk.features.find(f => f.properties.area === rk[1]);
+      const ws = WS.find(w => w[0] === rk[0]);
+      const extra = `<div style="margin-top:6px">${ga ? `Grid: ${ga.properties.area}, <b>${ga.properties.risk}</b> risk${ga.properties.year ? " from " + ga.properties.year : ""}` : ""}${ws ? `<br>Water stress: <b>${ws[2].toLowerCase()}</b>` : ""}</div>`;
+      pop.setLngLat(c).setHTML(sitePopupHTML(it.p, extra)).addTo(map);
       if (move) {
         const cam = map.cameraForBounds(it.b, { padding: 90 });
         map.flyTo({ center: c, zoom: Math.max(13.5, Math.min(17, cam.zoom)), duration: 1800, essential: true });
@@ -853,9 +873,6 @@
     pop.on("close", () => { if (selected) { marker.remove(); map.setFilter("campus-sel", ["==", ["get", "id"], ""]); selected = null;
       list.querySelectorAll("li.sel").forEach(li => li.classList.remove("sel")); } });
 
-    const bio = document.getElementById("bio"), bioBox = document.getElementById("bioBox"), taxon = document.getElementById("bioTaxon");
-    bio.addEventListener("change", () => { bioBox.hidden = !bio.checked; map.setLayoutProperty("gbif", "visibility", bio.checked ? "visible" : "none"); });
-    taxon.addEventListener("change", () => map.getSource("gbif").setTiles([gbifTiles(taxon.value)]));
     const sat = document.getElementById("sat");
     sat.addEventListener("change", () => { map.setLayoutProperty("sat", "visibility", sat.checked ? "visible" : "none"); labelsOnImagery(map, sat.checked); });
     document.getElementById("resetView").addEventListener("click", () => { pop.remove(); map.fitBounds(US, { padding: 30, duration: 1400 }); });
