@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=20">
+<link rel="stylesheet" href="story.css?v=21">
 </head>
 <body>
 <header class="topbar">
@@ -38,6 +38,17 @@
       <div id="storymap" class="map"></div>
       <div class="veil" id="veil"></div>
       <canvas id="dots"></canvas>
+      <div class="single" id="single" hidden>
+        <div class="pic" id="singlePic">
+          <img src="img/altoona_2011.jpg" alt="Fields east of Altoona, Iowa, NAIP 2011">
+          <img src="img/altoona_2025.jpg" alt="Meta's Altoona data-center campus, NAIP 2025" class="after" id="singleAfter">
+          <span class="yr l">2011</span><span class="yr r">2025</span>
+          <i class="wipe" id="singleWipe"></i>
+          <span class="scale" id="singleScale"><i></i>500 m</span>
+        </div>
+        <input type="range" id="singleRange" min="0" max="100" value="100" aria-label="Wipe between 2011 and 2025">
+        <span class="small">USDA NAIP aerial imagery · frame 2.3 km across · drag to compare</span>
+      </div>
       <div class="frames" id="frames" hidden>
         <div class="frames-grid" id="framesGrid"></div>
         <div class="frames-ctl"><button id="flip" aria-label="Switch year">Show 2012</button><span class="small">Each frame is 1.2 km across · USDA NAIP</span></div>
@@ -51,93 +62,79 @@
     </div>
 
     <div class="steps">
-      <article class="step" data-step="grid">
-        <p class="num">01 — What was here</p>
-        <h2>6,779 hectares, as 1,000 dots</h2>
-        <p>Together the mapped sites cover <b>6,779 ha</b>. Each dot is <b id="haPerDot">6.78</b> ha, about nine soccer pitches. Every dot is a real 30 m cell drawn from the record, coloured by what that ground was before it was persistently classified as developed.</p>
+      <article class="step" data-step="altoona" data-title="Altoona, 2011">
+        <p class="num">00 — Altoona, Iowa</p>
+        <h2>In 2011, this was corn and soybeans</h2>
+        <p>Square fields east of Altoona, outside Des Moines. Fourteen years later the same ground holds the data halls of Meta’s Altoona campus.</p>
+        <p>Of the campus’s <b>248 ha</b>, <span class="sw farm"></span><b>217 ha</b> was cropland the year before the satellite record shows it developed. In the USDA cropland record, <b>76%</b> of converted farm cells around Altoona were corn or soybeans.</p>
       </article>
 
-      <article class="step" data-step="farm">
+      <article class="step" data-step="scale" data-title="How big is a hectare">
+        <p class="num">01 — How big is a hectare</p>
+        <h2>248 hectares is about 460 football fields</h2>
+        <p>A hectare is a square 100 m on a side, a little under two American football fields, end zones included. Each white tile is one field at true scale.</p>
+        <p class="count"><b id="fieldCount">0</b> whole fields fit inside the fence line</p>
+        <p class="small">One field (360 × 160 ft) is 0.54 ha. Central Park is 341 ha.</p>
+      </article>
+
+      <article class="step" data-step="grid" data-title="Farmland first">
+        <p class="num">02 — Farmland first</p>
+        <h2>644 sites, as 1,000 dots</h2>
+        <p>The mapped U.S. data-center sites cover <b>6,779 ha</b>. Each dot is <b id="haPerDot">6.78</b> ha, about <b>13 football fields</b>, and is a real 30 m cell drawn from the record, coloured by what that ground was before it became developed.</p>
+        <figure class="unit" id="unitFig" aria-label="One dot equals about 13 football fields"></figure>
+      </article>
+
+      <article class="step" data-step="farm" data-title="One in three">
         <h2>One hectare in three was farmland</h2>
-        <p><span class="sw farm"></span><b>2,280 ha, 33.6%</b> of all sampled land, was pasture, hay or crops immediately before it turned developed. That is more than three times the woodland share.</p>
-        <p class="small">The 512 building sites, measured on their footprints alone, point the same way: 37% farmland. But a quarter of their ground was already developed in 1985, because many data centers occupy older urban buildings.</p>
+        <p><span class="sw farm"></span><b>2,280 ha</b>, 33.6% of all mapped land, was pasture, hay or crops immediately before it turned developed. That is about <b>4,300 football fields</b>, or <b>6.7 Central Parks</b>.</p>
+        <p><span class="sw wood"></span>Woodland adds another 9.8%. The rest was already built in 1985 (8.6%), passed through bare ground (13.4%) or has not yet resolved in the record (34.5%).</p>
       </article>
 
-      <article class="step" data-step="wood">
-        <h2>Woodland adds another 9.8%</h2>
-        <p><span class="sw wood"></span>Farmland and woodland together account for <b>43%</b> of the mapped land.</p>
-        <p class="small"><span class="sw other"></span>13.4% passed through other cover, often bare ground during construction. <span class="sw dev85"></span>8.6% was already developed in 1985. <span class="sw open"></span>34.5% is not yet confirmed developed, or changed too recently to classify.</p>
-      </article>
-
-      <article class="step" data-step="fly">
-        <p class="num">02 — Where</p>
-        <h2>Each dot returns to where it was sampled</h2>
-        <p>The dots are not spread evenly. They cluster in a handful of places, and most of those places are in farm country.</p>
-      </article>
-
-      <article class="step" data-step="where">
-        <h2>Conversion is concentrated</h2>
-        <p>Circles show farmland and woodland converted beneath mapped sites in each 50 km cell. The five largest cells hold <b>44%</b> of all converted land.</p>
+      <article class="step" data-step="where" data-title="Where it lands">
+        <p class="num">03 — Where it lands</p>
+        <h2>Five places hold 44% of the conversion</h2>
+        <p>Each dot returns to where it was sampled. Circles show farmland and woodland converted under mapped sites in each 50 km cell.</p>
         <ol class="rank" id="rank"></ol>
       </article>
 
-      <article class="step" data-step="r:31_38">
-        <p class="num">03 — Loudoun &amp; Prince William, Virginia</p>
-        <h2>“Data Center Alley” was pasture</h2>
-        <p data-fill="31_38"></p>
-        <p>This is the region with the most woodland conversion among the top five. Drag the timeline to see each cell change from its prior cover to developed.</p>
-        <figure class="bars" data-bars="31_38"></figure>
+      <article class="step" data-step="split" data-title="Two kinds of farmland">
+        <p class="num">04 — Two kinds of farmland</p>
+        <h2>Row crops in the Midwest, grass in Virginia</h2>
+        <p>Regroup the farmland dots by place, and split them by the year before development: <span class="sw farm"></span>cultivated crops or <span class="sw pasture"></span>pasture and hay.</p>
+        <p>Around Omaha, Altoona, Clarksville and Quincy it was cropland. Near Omaha and Altoona the USDA cropland record agrees: corn and soybeans made up <b>83%</b> and <b>76%</b> of converted farm cells. Northern Virginia is the exception. There, <b>77%</b> of it was pasture or hay.</p>
       </article>
 
-      <article class="step" data-step="r:4_41">
-        <p class="num">04 — Altoona, Iowa</p>
-        <h2>One campus, 217 ha of cropland</h2>
-        <p data-fill="4_41"></p>
-        <p>Meta’s Altoona campus is the largest single footprint in the inventory, at 248 ha. Almost none of it was woodland: this is a story of row crops, not forests.</p>
-        <figure class="bars" data-bars="4_41"></figure>
+      <article class="step" data-step="lou" data-title="Already zoned">
+        <p class="num">05 — Loudoun &amp; Prince William, Virginia</p>
+        <h2>Data Center Alley was open grass, already zoned</h2>
+        <p>Satellites classify this ground as <span class="sw pasture"></span>pasture or hay; the USDA cropland record calls most of it grass. Much of it had been zoned for industry long before the halls arrived, so read it as open grass land held for development rather than working farms.</p>
+        <p>It is also the one place where woodland mattered: <span class="sw wood"></span><b>150 ha</b> of forest, against <b>306 ha</b> of open grass and fields. The median cell turned developed in <b>2016</b>.</p>
+        <p class="small">Drag the timeline to watch each cell turn violet in the year it became developed.</p>
       </article>
 
-      <article class="step" data-step="r:-1_40">
-        <p class="num">05 — Sarpy &amp; Douglas Counties, Nebraska</p>
-        <h2>Conversion still underway</h2>
-        <p data-fill="-1_40"></p>
-        <p>Meta’s Sarpy campus grew in three phases, first classified as developed around 2017, 2019 and 2021. An unnamed 200 ha campus in Douglas County is still mostly unresolved in the record. This is farmland partway through conversion.</p>
-        <figure class="bars" data-bars="-1_40"></figure>
-      </article>
-
-      <article class="step" data-step="pasture">
-        <p class="num">06 — Two kinds of farmland</p>
-        <h2>Pasture in Virginia, row crops in the Midwest</h2>
-        <p>“Farmland” combines two land-cover classes. In the year before development, <span class="sw pasture"></span><b id="allPasture">342 ha</b> of mapped land was pasture or hay and <span class="sw farm"></span><b id="allCrops">1,467 ha</b> was cultivated crops. The split depends on place:</p>
-        <figure class="split" id="split"></figure>
-        <p>Hayfields and pastures are grassland habitat for species such as eastern meadowlark, bobolink and grasshopper sparrow. Grassland birds are the North American group that has declined most since 1970 (Rosenberg et al., 2019). Row crops support far fewer of them. In Northern Virginia, data centres replaced grassland habitat; in the Midwest, they mostly replaced cropland.</p>
-        <p class="small">This shows the type of habitat removed, not birds counted. Confirming use by grassland species would need eBird Status &amp; Trends or Breeding Bird Survey data, and verified construction dates.</p>
-      </article>
-
-      <article class="step" data-step="sprawl">
-        <p class="num">07 — Is this just sprawl?</p>
-        <h2>Same land as the suburbs, a decade later</h2>
-        <p>Loudoun County maps every parcel by use, so data centers can be compared with the county’s other growth: <span class="sw" style="background:var(--dc)"></span>data-center parcels, <span class="sw" style="background:var(--wh)"></span>light-industrial and flex parcels (warehouses), and <span class="sw" style="background:var(--sub)"></span>residential subdivisions with at least one home per acre.</p>
-        <figure class="cmp" id="cmpPrior"></figure>
-        <p>Data centers took the same kind of land the subdivisions did. Farmland makes up <b>57%</b> of converted data-center land and <b>56%</b> of converted subdivision land, and in both most of that farmland was pasture. The difference is timing: the median data-center cell turned developed in <b>2016</b>, against <b>2003</b> for subdivisions and <b>2001</b> for warehouses.</p>
-      </article>
-
-      <article class="step" data-step="sealed">
-        <h2>But a data center seals the ground like a warehouse</h2>
+      <article class="step" data-step="sealed" data-title="Sealed">
+        <p class="num">06 — Sealed</p>
+        <h2>Same land as the suburbs, sealed like a warehouse</h2>
+        <p>In Loudoun, subdivisions took the same kind of land (56% farmland against 57% for data centers), a decade earlier. What differs is what happens to it.</p>
         <figure class="cmp" id="cmpImp"></figure>
-        <p>On converted land, data-center parcels average <b>64%</b> impervious cover in 2024, close to warehouses (66%). Subdivisions average 42%, because yards, verges and trees remain. <b>44%</b> of converted data-center cells are at least three-quarters sealed, against <b>2%</b> in subdivisions.</p>
-        <p>The buildings themselves cover only <b>17%</b> of data-center parcels, against 21% for warehouses and 11% for subdivisions. The rest of the sealed ground is service yards, roads, parking and electrical substations around the halls.</p>
-        <p class="small">Parcels exclude public streets while subdivision boundaries include them, so the real gap is, if anything, larger. The frames show one example of each use at the same 1.2 km scale, from USDA NAIP aerial imagery. The data center and the subdivision were both pasture in 2012. The warehouse was wooded: every flex parcel built on pasture went up before 2012, outside the imagery record.</p>
+        <p>Converted data-center land averages <b>64%</b> impervious cover, like warehouses (66%); subdivisions average 42%. Nationally, <b>38 km</b> of mapped streams run inside 71 sites, and 212 sites lie within 100 m of one.</p>
+        <p class="small">Same 1.2 km frame, USDA NAIP. The data center and the subdivision were both pasture in 2012; the warehouse was wooded.</p>
       </article>
 
-      <article class="step" data-step="end">
-        <h2>Explore all 644 sites</h2>
-        <p>Open the map to look through every site, its prior cover and the year it changed.</p>
+      <article class="step" data-step="end" data-title="The atlas">
+        <p class="num">07 — The atlas</p>
+        <h2>Server farms are built on farms</h2>
+        <p>Every dot is a real place. Open the map to look through all 644 sites, what each one was and the year it changed.</p>
         <button class="cta" data-tab="map">Open the map →</button>
         <p class="small">The first developed-cover year is not a construction date, and cover change under a site does not prove the data center caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
       </article>
     </div>
   </div>
+  <nav class="stepnav" id="stepnav" aria-label="Story steps">
+    <button id="prevStep" aria-label="Previous step">‹</button>
+    <span id="stepLabel"><b>—</b></span>
+    <button id="nextStep" aria-label="Next step">›</button>
+  </nav>
   <footer class="credits">USGS Annual NLCD C1V1, 1985–2024 · PNNL/IM3 Data Center Atlas / © OpenStreetMap contributors (ODbL) · Basemap © OpenFreeMap, OpenMapTiles · Imagery © Esri, Maxar, Earthstar Geographics</footer>
 </main>
 
@@ -170,16 +167,18 @@
   <h2>Methods and limits</h2>
   <p><b>Sites.</b> The PNNL/IM3 Data Center Atlas, derived from OpenStreetMap, has three layers for the contiguous U.S.: 135 campus outlines (132 unique), 1,239 building outlines and 105 points. All 132 campuses are used, sampled across their whole outline (5,568 ha), which includes parking, yards and open ground. The 983 building outlines outside those campuses are grouped into sites wherever buildings lie within 250 m of each other: 535 sites, of which 512 contain at least one 30 m cell centre. These are sampled on their building footprints only (1,212 ha), so they measure the ground under the buildings. Points have no area and are left out. This is the mapped inventory, not a census: industry trackers count several thousand U.S. data centers.</p>
   <p><b>Land cover.</b> USGS Annual NLCD Collection 1 v1, 1985–2024, at native 30 m resolution. 75,324 unique cells have centres inside a campus outline or building footprint (≈6,779 ha). Each cell keeps its full 40-year annual history.</p>
-  <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 22 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (14.4 ha) is counted as farmland. Developed includes developed open space.</p>
+  <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter and its dot regrouping, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 22 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (14.4 ha) is counted as farmland. Developed includes developed open space.</p>
+  <p><b>Crops or grass.</b> For farmland cells converted 2009–2022, the USDA Cropland Data Layer (via Microsoft Planetary Computer) for the year before development was sampled at each cell centre. Corn and soybeans make up 76% of those cells near Altoona and 83% near Omaha; around Loudoun the most common class is grass/pasture. This check covers the campus outlines only.</p>
+  <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
   <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a site today does not establish that the data center caused it.</p>
-  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Loudoun County GIS, Existing Land Use (2025) and Buildings · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
-  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
+  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · USDA NASS Cropland Data Layer · Loudoun County GIS, Existing Land Use (2025) and Buildings · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Opening frames: <code>scripts/altoona_naip_frames.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=20"></script>
+<script src="story.js?v=21"></script>
 </body>
 </html>

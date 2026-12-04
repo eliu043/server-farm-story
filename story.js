@@ -40,9 +40,9 @@
   Promise.all([
     load("data/story.json"), load("data/dots.json"), load("data/cells.geojson"),
     load("data/campuses.geojson"), load("data/regions.geojson"),
-    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"),
-  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames]) => {
-    const D = { story, dots, cells, campuses, regions, lou, louUses, frames };
+    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -108,37 +108,17 @@
   }
 
   /* ----------------------------------------------------------------- story */
+  const FIELD_HA = 0.5351; // American football field incl. end zones, 360 × 160 ft
+  const GROUP_NAME = ["Loudoun & Prince William, VA", "Omaha area, NE", "Altoona, IA", "Clarksville, TN", "Quincy, WA", "Everywhere else"];
   function initStory(D) {
     const { story } = D;
     document.getElementById("haPerDot").textContent = D.dots.ha_per_dot.toFixed(2);
+    unitFigure(D.dots.ha_per_dot);
 
     // ranking list (top five 50 km cells)
     const top = D.regions.features.map(f => f.properties).sort((a, b) => b.conv - a.conv).slice(0, 5);
     document.getElementById("rank").innerHTML = top.map(r =>
       `<li>${REGION_NAME[r.id] || r.counties} <span>${fmt(r.conv)} ha</span></li>`).join("");
-
-    // region text + bar charts
-    Object.entries(story.regions).forEach(([id, r]) => {
-      const el = document.querySelector(`[data-fill="${id}"]`);
-      if (el) el.innerHTML = `${r.campuses} mapped site${r.campuses > 1 ? "s" : ""}, ${fmt(r.sampled_ha)} ha sampled. Before development, <span class="sw farm"></span><b>${fmt(r.classes.farm)} ha</b> was farmland and <span class="sw wood"></span><b>${fmt(r.classes.wood)} ha</b> woodland. The median converted cell was first classified as developed in <b>${r.median_year}</b>.`;
-    });
-    const drawBars = year => document.querySelectorAll("[data-bars]").forEach(fig => {
-      const v = story.regions[fig.dataset.bars].converted_by_year, mx = Math.max(...v), w = 100 / v.length;
-      fig.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Hectares first classified as developed each year, 1985–2024">${
-        v.map((h, i) => `<rect x="${i * w + 0.15}" width="${w - 0.3}" y="${38 - 36 * h / mx}" height="${Math.max(36 * h / mx, h > 0 ? 0.6 : 0)}" fill="${1985 + i <= year ? COL.dev : COL.farm}"/>`).join("")
-      }<line x1="0" x2="100" y1="38" y2="38" stroke="#aaa" stroke-width=".3"/></svg>
-      <figcaption>Hectares first developed per year · 1985 – 2024 · peak ${fmt(mx)} ha</figcaption>`;
-    });
-    drawBars(2024);
-
-    // pasture vs crops split
-    const fs = story.farm_split;
-    document.getElementById("allPasture").textContent = fmt(fs.all.pasture) + " ha";
-    document.getElementById("allCrops").textContent = fmt(fs.all.crops) + " ha";
-    document.getElementById("split").innerHTML = Object.entries(fs.regions).map(([id, v]) => {
-      const t = v.pasture + v.crops, pp = 100 * v.pasture / t;
-      return `<div class="row"><span>${REGION_NAME[id] || id}</span><span class="bar"><span style="width:${pp}%;background:${COL.pasture}"></span><span style="width:${100 - pp}%;background:${COL.farm}"></span></span><b>${Math.round(pp)}%</b></div>`;
-    }).join("") + `<figcaption class="small">Pasture/hay share of converted farmland, five largest regions</figcaption>`;
 
     const map = new maplibregl.Map({
       container: "storymap", style: STYLE, bounds: US, attributionControl: { compact: true },
@@ -146,16 +126,26 @@
     });
     map.touchZoomRotate.disableRotation();
 
-    const dotsLayer = makeDots(map, D.dots.dots);
+    // regroup labels from the full cell record (not the dot sample)
+    const fs = story.farm_split, gids = D.dots.groups;
+    const rf = Object.fromEntries(D.regions.features.map(f => [f.properties.id, f.properties.farm]));
+    const share = v => 100 * v.pasture / (v.pasture + v.crops);
+    const restP = fs.all.pasture - gids.reduce((a, g) => a + fs.regions[g].pasture, 0);
+    const restC = fs.all.crops - gids.reduce((a, g) => a + fs.regions[g].crops, 0);
+    const farmAll = story.classes.find(c => c.key === "farm").ha;
+    const groupStats = gids.map(g => ({ ha: rf[g], pasture: share(fs.regions[g]) }))
+      .concat({ ha: farmAll - gids.reduce((a, g) => a + rf[g], 0), pasture: share({ pasture: restP, crops: restC }) });
+    const dotsLayer = makeDots(map, D.dots, groupStats);
     const veil = document.getElementById("veil");
     const legend = document.getElementById("storylegend");
     const tl = document.getElementById("timeline");
     const yr = document.getElementById("year"), yrOut = document.getElementById("yearout");
-    let ready = false, pending = null, current = null;
+    let ready = false, pending = null, current = null, cellMode = "prior";
 
+    const cellColor = y => cellMode === "p" ? colorExprP(y) : colorExpr(y);
     const setYear = y => {
-      yr.value = y; yrOut.textContent = y; drawBars(y);
-      if (ready) map.setPaintProperty("cells", "fill-color", colorExpr(y));
+      yr.value = y; yrOut.textContent = y;
+      if (ready) map.setPaintProperty("cells", "fill-color", cellColor(y));
     };
     yr.addEventListener("input", () => { stopPlay(); setYear(+yr.value); });
     let playTimer = null;
@@ -169,103 +159,211 @@
 
     initCompare(D);
     const frameBox = document.getElementById("frames");
+    const single = initSingle(D.altoona);
     const louB = bbox2(D.louUses);
+    const altoona = D.campuses.features.find(f => f.properties.id === D.altoona.id);
+    const altB = bbox(altoona.geometry);
+    const fields = tileFields(altoona.geometry);
+    let fieldTimer = null;
+    const showFields = on => {
+      clearInterval(fieldTimer);
+      const el = document.getElementById("fieldCount");
+      if (!on) { map.setFilter("fields", ["<", ["get", "i"], 0]); el.textContent = "0"; return; }
+      let n = 0; const N = fields.features.length, stepN = Math.max(1, Math.round(N / 70));
+      fieldTimer = setInterval(() => {
+        n = Math.min(N, n + stepN);
+        map.setFilter("fields", ["<", ["get", "i"], n]); el.textContent = fmt(n);
+        if (n >= N) clearInterval(fieldTimer);
+      }, 35);
+    };
 
     map.on("load", () => {
       addData(map, D);
       map.addSource("lou", { type: "geojson", data: D.louUses });
       map.addLayer({ id: "lou", type: "fill", source: "lou",
         paint: { "fill-color": ["match", ["get", "use"], "data_center", COL.dc, "warehouse", COL.wh, COL.sub], "fill-opacity": 0 } });
+      map.addSource("fields", { type: "geojson", data: fields });
+      map.addLayer({ id: "fields", type: "fill", source: "fields", filter: ["<", ["get", "i"], 0],
+        paint: { "fill-color": "#ffffff", "fill-opacity": 0.28 } });
+      map.addLayer({ id: "fields-line", type: "line", source: "fields", filter: ["<", ["get", "i"], 0],
+        paint: { "line-color": "#ffffff", "line-width": 1, "line-opacity": 0.95 } });
       ["cells", "campus-line", "regions"].forEach(id => setOpacity(map, id, 0));
       campusPopup(map);
       ready = true;
       if (pending) { const s = pending; pending = null; go(s); }
     });
 
+    const fit = (b, pad = 60, dur = 2000) => map.fitBounds(b, { padding: storyPadding(pad), maxZoom: 15.5, duration: dur, essential: true });
+
     function go(step) {
       if (!ready) { pending = step; return; }
       if (step === current) return;
-      current = step;
+      const prev = current; current = step;
       stopPlay();
-      const isRegion = step.startsWith("r:");
-      const isPasture = step === "pasture";
-      const isLou = step === "sprawl" || step === "sealed";
+      const onSat = ["altoona", "scale", "lou"].includes(step);
+      const isLou = step === "sealed";
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
       if (step === "sealed") flipFrames(true);
-      tl.hidden = !isRegion;
-      map.setLayoutProperty("sat", "visibility", isRegion || isPasture ? "visible" : "none");
-      labelsOnImagery(map, isRegion || isPasture);
-      setOpacity(map, "cells", isRegion || isPasture ? 1 : 0);
-      setOpacity(map, "campus-line", isRegion || isPasture ? 1 : 0);
+      single.show(step === "altoona");
+      tl.hidden = step !== "lou";
+      map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
+      labelsOnImagery(map, onSat);
+      setOpacity(map, "cells", step === "lou" ? 1 : 0);
+      setOpacity(map, "campus-line", step === "scale" || step === "lou" ? 1 : 0);
       setOpacity(map, "regions", step === "where" ? 1 : 0);
+      showFields(step === "scale");
+      map.setLayoutProperty("fields", "visibility", step === "scale" ? "visible" : "none");
+      map.setLayoutProperty("fields-line", "visibility", step === "scale" ? "visible" : "none");
 
-      if (["grid", "farm", "wood"].includes(step)) {
+      if (step === "altoona" || step === "scale") {
+        veil.style.opacity = step === "altoona" ? 1 : 0;
+        dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
+        fit(altB, 40, prev === "altoona" || prev == null ? 0 : 1800);
+        legend.innerHTML = step === "scale" ? `<div><span class="sw" style="background:rgba(255,255,255,.5);border:1px solid #999;border-radius:1px"></span>One football field, 0.54 ha</div>` : "";
+      } else if (step === "grid" || step === "farm") {
         veil.style.opacity = 1;
         map.fitBounds(US, { padding: storyPadding(), duration: 0 });
-        dotsLayer.to({ t: 0, show: step === "grid" ? CLS : step === "farm" ? ["farm"] : ["farm", "wood"], alpha: 1 });
-        legend.innerHTML = legendHTML(CLS);
-      } else if (step === "fly") {
-        veil.style.opacity = 0.12;
-        map.fitBounds(US, { padding: storyPadding(), duration: 0 });
-        dotsLayer.to({ t: 1, show: CLS, alpha: 1 });
+        dotsLayer.to({ mode: "grid", show: step === "grid" ? CLS : ["farm", "wood"], alpha: 1, dim: step === "farm" ? { wood: 0.6 } : null });
         legend.innerHTML = legendHTML(CLS);
       } else if (step === "where") {
-        veil.style.opacity = 0.2;
-        map.fitBounds(US, { padding: storyPadding(), duration: 1200 });
-        dotsLayer.to({ t: 1, show: ["farm", "wood"], alpha: 0.35 });
-        legend.innerHTML = `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Farmland + woodland converted, per 50 km cell</div>`;
-      } else if (isRegion) {
-        const r = story.regions[step.slice(2)];
-        veil.style.opacity = 0;
-        dotsLayer.to({ t: 1, show: [], alpha: 0 });
-        map.fitBounds([[r.bounds[0], r.bounds[1]], [r.bounds[2], r.bounds[3]]],
-          { padding: storyPadding(80), maxZoom: 14.5, duration: 2200, essential: true });
-        legend.innerHTML = legendHTML(["farm", "wood", "other", "dev85", "open", "dev"], false);
-        setYear(1985);
-        map.once("moveend", () => { if (current === step) play(); });
-      } else if (isPasture) {
+        veil.style.opacity = 0.15;
+        map.fitBounds(US, { padding: storyPadding(), duration: prev === "farm" ? 0 : 1200 });
+        dotsLayer.to({ mode: "map", show: ["farm", "wood"], alpha: 0.9 });
+        legend.innerHTML = legendHTML(["farm", "wood"]) + `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Converted per 50 km cell</div>`;
+      } else if (step === "split") {
+        veil.style.opacity = 1;
+        dotsLayer.to({ mode: "split", show: ["farm"], alpha: 1 });
+        legend.innerHTML = `<div><span class="sw farm"></span>${LABEL.crops}</div><div><span class="sw pasture"></span>${LABEL.pasture}</div>`;
+      } else if (step === "lou") {
         const r = story.regions["31_38"];
         veil.style.opacity = 0;
-        dotsLayer.to({ t: 1, show: [], alpha: 0 });
-        map.fitBounds([[r.bounds[0], r.bounds[1]], [r.bounds[2], r.bounds[3]]],
-          { padding: storyPadding(80), maxZoom: 14.5, duration: 2200, essential: true });
-        map.setPaintProperty("cells", "fill-color", ["match", ["get", "p"], 1, COL.pasture, 2, COL.farm, "#ffffff"]);
-        map.setPaintProperty("cells", "fill-opacity", ["match", ["get", "p"], 0, 0.25, 0.85]);
-        legend.innerHTML = `<div><span class="sw pasture" style="border-radius:1px"></span>${LABEL.pasture}</div>
-          <div><span class="sw farm" style="border-radius:1px"></span>${LABEL.crops}</div>
-          <div><span class="sw" style="background:#fff;border:1px solid #bbb;border-radius:1px"></span>${LABEL.rest}</div>`;
+        dotsLayer.to({ mode: "split", show: [], alpha: 0 });
+        cellMode = "p";
+        fit([[-77.60, 38.93], [-77.42, 39.06]], 40, 2400);
+        legend.innerHTML = `<div><span class="sw pasture" style="border-radius:1px"></span>Pasture/hay, mostly grass</div>
+          <div><span class="sw farm" style="border-radius:1px"></span>Cultivated crops</div>` + legendHTML(["wood", "other", "dev85", "open"], false) + `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>${LABEL.dev}</div>`;
+        setYear(1985);
+        map.once("moveend", () => { if (current === step) play(); });
       } else if (isLou) {
-        veil.style.opacity = step === "sealed" ? 0.92 : 0;
-        dotsLayer.to({ t: 1, show: [], alpha: 0 });
-        map.fitBounds(louB, { padding: storyPadding(30), duration: 2000, essential: true });
-        legend.innerHTML = step === "sealed" ? "" : `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>Data-center parcels</div>
-          <div><span class="sw" style="background:${COL.wh};border-radius:1px"></span>Light industrial / flex (warehouses)</div>
-          <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Subdivisions, ≥ 1 home per acre</div>`;
+        veil.style.opacity = 0.92;
+        dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
+        fit(louB, 30, 1500);
+        legend.innerHTML = "";
       } else if (step === "end") {
         veil.style.opacity = 0.2;
         map.fitBounds(US, { padding: storyPadding(), duration: 1500 });
-        dotsLayer.to({ t: 1, show: CLS, alpha: 0.8 });
+        dotsLayer.to({ mode: "map", show: CLS, alpha: 0.85 });
         legend.innerHTML = legendHTML(CLS);
       }
+      if (step !== "lou") { cellMode = "prior"; map.setPaintProperty("cells", "fill-color", colorExpr(null)); }
     }
 
-    // step activation: card crossing the middle of the viewport
+    // step activation: the last card whose top has passed 60% of the viewport
     const steps = [...document.querySelectorAll(".step")];
-    // the active step is the last card whose top has passed 60% of the viewport
-    let ticking = false;
+    const label = document.getElementById("stepLabel"), nav = document.getElementById("stepnav");
+    let ticking = false, navTo = null, navTimer = null, activeIdx = -1;
     const pick = () => {
       ticking = false;
       const line = window.innerHeight * 0.6;
-      let act = steps[0];
-      for (const s of steps) if (s.getBoundingClientRect().top < line) act = s;
+      let idx = -1;
+      steps.forEach((s, i) => { if (s.getBoundingClientRect().top < line) idx = i; });
+      if (navTo != null) idx = navTo;
+      activeIdx = idx;
+      const act = steps[Math.max(0, idx)];
       steps.forEach(s => s.classList.toggle("active", s === act));
+      label.innerHTML = idx < 0 ? "<b>Start</b>" : `<b>${String(idx + 1).padStart(2, "0")} / ${steps.length}</b> ${act.dataset.title}`;
+      nav.classList.toggle("on", document.querySelector(".scrolly").getBoundingClientRect().top < window.innerHeight * 0.5);
       go(act.dataset.step);
     };
     window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(pick); } }, { passive: true });
+    const jump = i => {
+      i = Math.max(0, Math.min(steps.length - 1, i));
+      navTo = i; clearTimeout(navTimer);
+      const r = steps[i].getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * (desktop() ? 0.3 : 0.52), behavior: "smooth" });
+      pick();
+      navTimer = setTimeout(() => { navTo = null; pick(); }, 1100);
+    };
+    document.getElementById("prevStep").addEventListener("click", () => jump(activeIdx - 1));
+    document.getElementById("nextStep").addEventListener("click", () => jump(activeIdx + 1));
+    document.addEventListener("keydown", e => {
+      if (document.getElementById("story").hidden || e.target.closest("input, textarea")) return;
+      if (["ArrowRight", "PageDown"].includes(e.key)) { e.preventDefault(); jump(activeIdx + 1); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); if (activeIdx <= 0) window.scrollTo({ top: 0, behavior: "smooth" }); else jump(activeIdx - 1); }
+    });
     pick();
 
     window.addEventListener("resize", () => { dotsLayer.layout(); });
+  }
+
+  // colour by pasture/crops for farm cells (p), prior class otherwise; dark once developed
+  function colorExprP(year) {
+    const prior = ["match", ["get", "p"], 1, COL.pasture, 2, COL.farm,
+      ["match", ["get", "c"], 0, COL.farm, 1, COL.wood, 2, COL.other, 3, COL.dev85, COL.open]];
+    if (year == null) return prior;
+    return ["case", ["all", [">", ["get", "y"], 0], ["<=", ["get", "y"], year]], COL.dc, prior];
+  }
+
+  // one dot = N football fields, drawn as small field tiles
+  function unitFigure(haPerDot) {
+    const n = Math.round(haPerDot / FIELD_HA), w = 9, h = 20, cols = 7;
+    const rects = Array.from({ length: n }, (_, i) =>
+      `<rect x="${44 + (i % cols) * (w + 3)}" y="${4 + Math.floor(i / cols) * (h + 4)}" width="${w}" height="${h}" rx="1" fill="none" stroke="currentColor" stroke-width="1"/>`).join("");
+    document.getElementById("unitFig").innerHTML =
+      `<svg viewBox="0 0 140 52" role="img"><circle cx="14" cy="26" r="9" fill="${COL.farm}" stroke="rgba(0,0,0,.45)"/><text x="30" y="30" font-size="12">=</text>${rects}</svg>
+       <figcaption>One dot ≈ ${n} football fields (${haPerDot.toFixed(2)} ha)</figcaption>`;
+  }
+
+  // tile whole football fields (true scale, long side north–south) inside a campus outline
+  function tileFields(geom) {
+    const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+    const b = bbox(geom), lat0 = (b[0][1] + b[1][1]) / 2;
+    const mx = 111320 * Math.cos(lat0 * Math.PI / 180), my = 110540;
+    const W = 48.77 / mx, H = 109.73 / my, gx = 4 / mx, gy = 4 / my;
+    const inRing = (x, y, ring) => {
+      let ins = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+      }
+      return ins;
+    };
+    const inside = (x, y) => polys.some(rings => rings.reduce((a, r) => a !== inRing(x, y, r), false));
+    const feats = [];
+    let row = 0;
+    for (let y = b[1][1] - H; y >= b[0][1]; y -= H + gy, row++) {
+      const xs = [];
+      for (let x = b[0][0]; x + W <= b[1][0]; x += W + gx) xs.push(x);
+      (row % 2 ? xs.reverse() : xs).forEach(x => {
+        const c = [[x, y], [x + W, y], [x + W, y + H], [x, y + H]];
+        if (c.every(([px, py]) => inside(px, py)))
+          feats.push({ type: "Feature", properties: { i: feats.length }, geometry: { type: "Polygon", coordinates: [[...c, c[0]]] } });
+      });
+    }
+    return { type: "FeatureCollection", features: feats };
+  }
+
+  // before/after wipe for the opening frame
+  function initSingle(meta) {
+    const box = document.getElementById("single"), after = document.getElementById("singleAfter");
+    const wipe = document.getElementById("singleWipe"), range = document.getElementById("singleRange");
+    document.getElementById("singleScale").style.width = (500 / meta.size_m * 100) + "%";
+    const set = v => { after.style.clipPath = `inset(0 0 0 ${v}%)`; wipe.style.left = v + "%"; range.value = v; };
+    let raf = null, timer = null;
+    range.addEventListener("input", () => { cancelAnimationFrame(raf); clearTimeout(timer); set(+range.value); });
+    const animate = () => {
+      const t0 = performance.now(), d = 2600;
+      const f = now => { const p = Math.min(1, (now - t0) / d), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        set(100 - 100 * e); if (p < 1) raf = requestAnimationFrame(f); };
+      raf = requestAnimationFrame(f);
+    };
+    return { show(on) {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      if (on === !box.hidden) return;
+      box.hidden = !on;
+      if (on) { set(100); timer = setTimeout(animate, 1400); }
+    } };
   }
 
   function storyPadding(extra = 20) {
@@ -290,22 +388,25 @@
     if (type === "circle") map.setPaintProperty(id, "circle-stroke-opacity", v ? 1 : 0);
   }
 
-  /* ---------------------------------------- dot grid ↔ map canvas layer */
-  function makeDots(map, raw) {
+  /* ------------------------- dot matrix: grid ↔ map ↔ regrouped by place */
+  function makeDots(map, data, groupStats) {
+    const raw = data.dots;
     const cv = document.getElementById("dots"), ctx = cv.getContext("2d");
     const N = raw.length, COLS = 40;
-    const dots = raw.map(([lon, lat, c], i) => ({ lon, lat, c: CLS[c], i, delay: Math.random() * 0.45 }));
+    const dots = raw.map(([lon, lat, c, p, g], i) => ({ lon, lat, c: CLS[c], p, g, i, delay: Math.random() * 0.45, x: 0, y: 0, r: 0, sx: 0, sy: 0, sr: 0, col: null }));
     // on the map, dots sharing a place (~0.3°) are packed in a sunflower spiral so their number stays legible
     const groups = {};
     dots.forEach(d => (groups[Math.round(d.lon / 0.3) + ":" + Math.round(d.lat / 0.3)] ||= []).push(d));
     Object.values(groups).forEach(g => {
       const ax = g.reduce((a, d) => a + d.lon, 0) / g.length, ay = g.reduce((a, d) => a + d.lat, 0) / g.length;
-      g.sort((a, b) => CLS.indexOf(a.c) - CLS.indexOf(b.c))
-        .forEach((d, k) => { d.ax = ax; d.ay = ay; d.k = k; });
+      g.sort((a, b) => CLS.indexOf(a.c) - CLS.indexOf(b.c)).forEach((d, k) => { d.ax = ax; d.ay = ay; d.k = k; });
     });
-    let W = 0, H = 0, dpr = 1, cell = 10, gx0 = 0, gy0 = 0;
-    const st = { from: 0, to: 0, start: 0, dur: 2200, alpha: {}, alphaFrom: {}, alphaTo: {}, aStart: 0 };
-    CLS.forEach(k => st.alpha[k] = st.alphaFrom[k] = st.alphaTo[k] = 1);
+    // split layout: farm dots in one row-block per place, pasture first
+    const farm = dots.filter(d => d.c === "farm");
+    const byG = GROUP_NAME.map((_, gi) => farm.filter(d => d.g === gi).sort((a, b) => (b.p === 1) - (a.p === 1)));
+    let W = 0, H = 0, dpr = 1, cell = 10, gx0 = 0, gy0 = 0, area = null, split = null;
+    const st = { mode: "grid", start: 0, dur: 2200, alpha: {}, alphaFrom: {}, alphaTo: {}, aStart: 0, labels: 0, labelsFrom: 0, labelsTo: 0 };
+    CLS.forEach(k => st.alpha[k] = st.alphaFrom[k] = st.alphaTo[k] = 0);
     let raf = null;
 
     function layout() {
@@ -313,15 +414,34 @@
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * dpr; cv.height = H * dpr;
       const rows = Math.ceil(N / COLS);
-      const area = desktop()
-        ? { x: 460, y: 40, w: W - 460 - 40, h: H - 120 }
-        : { x: 16, y: 16, w: W - 32, h: H * 0.42 };
+      area = desktop() ? { x: 460, y: 40, w: W - 460 - 40, h: H - 120 } : { x: 16, y: 16, w: W - 32, h: H * 0.42 };
       cell = Math.min(area.w / COLS, area.h / rows);
       gx0 = area.x + (area.w - cell * COLS) / 2;
       gy0 = area.y + (area.h - cell * rows) / 2;
-      draw();
+      // split: label column + dot rows
+      const lines = desktop() ? 5 : 5, labelW = desktop() ? 200 : 0;
+      const maxCols = Math.max(...byG.map(g => Math.ceil(g.length / lines)));
+      const blockGap = desktop() ? 18 : 22;
+      const sc = Math.min((area.w - labelW) / maxCols, (area.h - blockGap * byG.length) / (lines * byG.length), 16);
+      const totalH = byG.length * (lines * sc + blockGap);
+      split = { lines, labelW, sc, blockGap, y0: area.y + (area.h - totalH) / 2, x0: area.x + (desktop() ? 0 : 0) };
+      byG.forEach((g, gi) => g.forEach((d, k) => {
+        d.splx = split.x0 + split.labelW + (Math.floor(k / lines) + 0.5) * sc;
+        d.sply = split.y0 + gi * (lines * sc + blockGap) + (desktop() ? 0 : 14) + (k % lines + 0.5) * sc;
+      }));
+      kick();
     }
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const rMap = () => desktop() ? 2.6 : 1.6;
+    function target(d) {
+      if (st.mode === "map") {
+        const pt = map.project([d.ax, d.ay]), rr = rMap() * 2.15 * Math.sqrt(d.k), th = d.k * 2.39996;
+        return [pt.x + rr * Math.cos(th), pt.y + rr * Math.sin(th), rMap()];
+      }
+      if (st.mode === "split" && d.c === "farm") return [d.splx, d.sply, split.sc * 0.38];
+      return [gx0 + (d.i % COLS + 0.5) * cell, gy0 + (Math.floor(d.i / COLS) + 0.5) * cell, cell * 0.36];
+    }
+    const colour = d => st.mode === "split" && d.c === "farm" && d.p === 1 ? COL.pasture : COL[d.c];
 
     function draw() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -330,41 +450,61 @@
       const p = Math.min(1, (now - st.start) / st.dur);
       const ap = Math.min(1, (now - st.aStart) / 600);
       CLS.forEach(k => st.alpha[k] = st.alphaFrom[k] + (st.alphaTo[k] - st.alphaFrom[k]) * ap);
-      let busy = p < 1 || ap < 1;
-      const rGrid = cell * 0.36, rMap = desktop() ? 2.6 : 1.6;
+      st.labels = st.labelsFrom + (st.labelsTo - st.labelsFrom) * ap;
+      const busy = p < 1 || ap < 1;
       for (const d of dots) {
-        const a = st.alpha[d.c];
+        const a = st.alpha[d.c] * (st.dim?.[d.c] ?? 1);
+        const [tx, ty, tr] = target(d);
+        const k = ease(Math.max(0, Math.min(1, (p - d.delay) / 0.55)));
+        d.x = d.sx + (tx - d.sx) * k; d.y = d.sy + (ty - d.sy) * k; d.r = d.sr + (tr - d.sr) * k;
         if (a <= 0.01) continue;
-        const local = st.from === st.to ? st.to
-          : st.from + (st.to - st.from) * ease(Math.max(0, Math.min(1, (p - d.delay) / 0.55)));
-        const gx = gx0 + (d.i % COLS + 0.5) * cell, gy = gy0 + (Math.floor(d.i / COLS) + 0.5) * cell;
-        let mx = gx, my = gy;
-        if (local > 0) {
-          const pt = map.project([d.ax, d.ay]), rr = rMap * 2.15 * Math.sqrt(d.k), th = d.k * 2.39996;
-          mx = pt.x + rr * Math.cos(th); my = pt.y + rr * Math.sin(th);
-        }
-        const x = gx + (mx - gx) * local, y = gy + (my - gy) * local;
-        const r = rGrid + (rMap - rGrid) * local;
+        const col = k > 0.5 ? colour(d) : (d.col || colour(d));
         ctx.globalAlpha = a;
-        ctx.fillStyle = COL[d.c];
-        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-        if (d.c === "farm" || d.c === "open") { ctx.lineWidth = local > 0.5 ? 0.8 : 0.6; ctx.strokeStyle = local > 0.5 ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.18)"; ctx.stroke(); }
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
+        if (col === COL.farm || d.c === "open") { ctx.lineWidth = 0.7; ctx.strokeStyle = st.mode === "map" ? "rgba(0,0,0,.45)" : "rgba(0,0,0,.2)"; ctx.stroke(); }
+      }
+      if (st.labels > 0.01) {
+        ctx.globalAlpha = st.labels; ctx.fillStyle = "#18201b";
+        byG.forEach((g, gi) => {
+          const yTop = split.y0 + gi * (split.lines * split.sc + split.blockGap);
+          const gs = groupStats[gi], ha = gs.ha;
+          const txt = `${GROUP_NAME[gi]} · ${fmt(ha)} ha · ${Math.round(gs.pasture)}% pasture`;
+          ctx.font = `${desktop() ? 13 : 11}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+          if (desktop()) {
+            ctx.textAlign = "right"; ctx.fillText(GROUP_NAME[gi], split.x0 + split.labelW - 12, yTop + split.sc * 1.2);
+            ctx.fillStyle = "#5d665f"; ctx.font = "12px Helvetica, Arial, sans-serif";
+            ctx.fillText(`${fmt(ha)} ha farmland · ${Math.round(gs.pasture)}% pasture`, split.x0 + split.labelW - 12, yTop + split.sc * 1.2 + 15);
+            ctx.fillStyle = "#18201b";
+          } else { ctx.textAlign = "left"; ctx.fillText(txt, split.x0, yTop + 9); }
+        });
+        ctx.textAlign = "left";
       }
       ctx.globalAlpha = 1;
-      if (p >= 1) st.from = st.to;
-      raf = busy ? requestAnimationFrame(draw) : null;
+      raf = busy || st.mode === "map" && mapMoving ? requestAnimationFrame(draw) : null;
     }
+    let mapMoving = false;
     const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
-    function to({ t, show, alpha }) {
+    function to({ mode, show, alpha, dim = null }) {
       const now = performance.now();
-      if (t !== st.to) { st.from = st.to; st.to = t; st.start = now; }
-      CLS.forEach(k => { st.alphaFrom[k] = st.alpha[k]; st.alphaTo[k] = show.includes(k) ? alpha : 0.06 * (alpha > 0 && show.length ? 1 : 0); });
+      if (mode !== st.mode) {
+        dots.forEach(d => { d.sx = d.x; d.sy = d.y; d.sr = d.r; d.col = colour(d); });
+        st.mode = mode; st.start = now;
+      }
+      st.dim = dim;
+      CLS.forEach(k => { st.alphaFrom[k] = st.alpha[k]; st.alphaTo[k] = show.includes(k) ? alpha : (alpha > 0 && show.length ? 0.06 : 0); });
+      if (mode === "split") CLS.forEach(k => { if (k !== "farm") st.alphaTo[k] = 0; });
+      st.labelsFrom = st.labels; st.labelsTo = mode === "split" && show.length ? 1 : 0;
       st.aStart = now;
       kick();
     }
-    map.on("move", () => { if (st.to > 0 || st.from > 0) kick(); });
+    map.on("movestart", () => { mapMoving = true; kick(); });
+    map.on("move", kick);
+    map.on("moveend", () => { mapMoving = false; kick(); });
     layout();
+    // start positions = grid, so the first transition has somewhere to come from
+    dots.forEach(d => { const [x, y, r] = target(d); d.x = d.sx = x; d.y = d.sy = y; d.r = d.sr = r; });
     return { to, layout };
   }
 
@@ -374,7 +514,8 @@
   function initCompare(D) {
     const U = D.lou.uses, order = ["data_center", "warehouse", "suburb"];
     const parts = [["pasture", COL.pasture, "Pasture/hay"], ["crops", COL.farm, "Crops"], ["woodland", COL.wood, "Woodland"], ["other", COL.other, "Other"]];
-    document.getElementById("cmpPrior").innerHTML = order.map(u => {
+    const cp = document.getElementById("cmpPrior");
+    if (cp) cp.innerHTML = order.map(u => {
       const h = U[u].class_ha, t = parts.reduce((a, [k]) => a + h[k], 0);
       return `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar">${parts.map(([k, c]) =>
         `<span title="${k} ${fmt(h[k])} ha" style="width:${100 * h[k] / t}%;background:${c}"></span>`).join("")}</span><b>${Math.round(U[u].farmland_share_of_converted)}%</b></div>`;

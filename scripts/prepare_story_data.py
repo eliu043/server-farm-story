@@ -92,13 +92,17 @@ def main() -> None:
                for i, (k, lab) in enumerate(CLASSES)]
 
     # ---- 1,000 dots: systematic sample in class order -----------------
+    # within farmland, also ordered by pasture/crops so the regrouping step keeps class proportions
+    reg0 = gpd.read_file(NAT / "region_screen.geojson")
+    top5 = reg0.sort_values("candidate_conversion_ha", ascending=False)["region_id"].head(5).tolist()
+    px["g"] = px["region_id"].map({r: i for i, r in enumerate(top5)}).fillna(len(top5)).astype(int)
     rng = np.random.default_rng(1985)
-    order = px.assign(r=rng.random(len(px))).sort_values(["cls", "r"]).reset_index(drop=True)
+    order = px.assign(r=rng.random(len(px))).sort_values(["cls", "p", "r"]).reset_index(drop=True)
     idx = ((np.arange(N_DOTS) + 0.5) * len(order) / N_DOTS).astype(int)
-    dots = order.loc[idx, ["lon", "lat", "cls", "region_id"]]
+    dots = order.loc[idx, ["lon", "lat", "cls", "p", "g"]]
     (OUT / "dots.json").write_text(json.dumps(dict(
-        ha_per_dot=round(total_ha / N_DOTS, 2),
-        dots=[[round(a, 5), round(b, 5), int(c)] for a, b, c in dots[["lon", "lat", "cls"]].itertuples(index=False)],
+        ha_per_dot=round(total_ha / N_DOTS, 2), groups=top5,
+        dots=[[round(a, 5), round(b, 5), int(c), int(pp), int(g)] for a, b, c, pp, g in dots.itertuples(index=False)],
     ), separators=(",", ":")))
 
     # ---- dissolved 30 m cells by region / class / year ----------------

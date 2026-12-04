@@ -156,3 +156,37 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
   .frames-grid { gap: 6px; }
   .frames figcaption { font-size: 11px; }
 }
+
+/* opening before/after wipe */
+.single { position: absolute; z-index: 6; top: 24px; bottom: 24px; left: 460px; right: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.single[hidden] { display: none; }
+.single .pic { position: relative; height: min(calc(100% - 50px), calc(100vw - 500px)); aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: #ccc; }
+.single .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.single .pic .after { clip-path: inset(0 0 0 100%); }
+.single .wipe { position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.5); }
+.single .yr { position: absolute; top: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 3px; }
+.single .yr.l { left: 10px; } .single .yr.r { right: 10px; }
+.single .scale { position: absolute; left: 10px; bottom: 10px; color: #fff; font-size: 11px; text-shadow: 0 0 3px #000; }
+.single .scale i { display: block; height: 3px; background: #fff; box-shadow: 0 0 2px #000; margin-bottom: 2px; }
+.single input { width: min(420px, 90%); accent-color: var(--ink); }
+
+/* step navigation (arrow keys, PageUp/PageDown clickers) */
+.stepnav { position: fixed; z-index: 40; left: 32px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 4px; font-size: 13px; box-shadow: 0 2px 12px rgba(0,0,0,.08); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.stepnav.on { opacity: 1; pointer-events: auto; }
+.stepnav button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--ink); color: var(--paper); font-size: 18px; line-height: 1; cursor: pointer; }
+.stepnav span { min-width: 15em; color: var(--muted); }
+.stepnav b { color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.unit { margin: 6px 0 0; color: var(--muted); }
+.unit svg { width: 220px; height: auto; display: block; color: var(--ink); }
+.unit figcaption { font-size: 12px; }
+.count { font-size: 15px; }
+.count b { font-size: 28px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+@media (max-width: 760px) {
+  .single { left: 12px; right: 12px; top: 12px; bottom: auto; height: 48vh; }
+  .single .pic { height: calc(48vh - 50px); }
+  .stepnav { left: 50%; transform: translateX(-50%); bottom: 10px; }
+  .stepnav span { min-width: 0; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 761px) {
+  .stage .timeline { left: calc(230px + 50%); width: min(460px, calc(100% - 520px)); }
+}
