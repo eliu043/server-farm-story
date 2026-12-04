@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=19">
+<link rel="stylesheet" href="story.css?v=20">
 </head>
 <body>
 <header class="topbar">
@@ -126,16 +126,8 @@
         <h2>But a data center seals the ground like a warehouse</h2>
         <figure class="cmp" id="cmpImp"></figure>
         <p>On converted land, data-center parcels average <b>64%</b> impervious cover in 2024, close to warehouses (66%). Subdivisions average 42%, because yards, verges and trees remain. <b>44%</b> of converted data-center cells are at least three-quarters sealed, against <b>2%</b> in subdivisions.</p>
+        <p>The buildings themselves cover only <b>17%</b> of data-center parcels, against 21% for warehouses and 11% for subdivisions. The rest of the sealed ground is service yards, roads, parking and electrical substations around the halls.</p>
         <p class="small">Parcels exclude public streets while subdivision boundaries include them, so the real gap is, if anything, larger. The frames show one example of each use at the same 1.2 km scale, from USDA NAIP aerial imagery. The data center and the subdivision were both pasture in 2012. The warehouse was wooded: every flex parcel built on pasture went up before 2012, outside the imagery record.</p>
-      </article>
-
-      <article class="step" data-step="yield">
-        <p class="num">08 — What each hectare gives back</p>
-        <h2>Fewer people, far more tax</h2>
-        <figure class="cmp" id="cmpYield"></figure>
-        <p>On their real property alone, data centers pay about <b>$276,000</b> a year per hectare, almost six times the <b>$48,000</b> of a subdivision hectare and eight times a warehouse. Add the tax on the servers inside and it reaches about <b>$790,000</b>, sixteen times the subdivision figure.</p>
-        <p>What the land holds is very different. A subdivision hectare houses about <b>8 homes</b>. A data-center hectare employs about <b>one</b> person in data hosting. Buildings cover only <b>17%</b> of data-center parcels, yet 64% of their converted ground is sealed. The rest of the hard surface is service yards, roads, parking and electrical substations around the halls.</p>
-        <p class="small">Most of the data-center tax comes from computer equipment, which is replaced every few years, so the revenue rises and falls with server spending. Tax is revenue, not net return: homes bring schools and services, while data centers draw on the power grid. Sources and limits in <a href="#methods" data-tab="methods">Methods</a>.</p>
       </article>
 
       <article class="step" data-step="end">
@@ -181,14 +173,13 @@
   <p><b>Prior cover.</b> A cell is “developed” from the first year of three consecutive developed observations onward. Its prior cover is the class it held immediately before that. Farmland combines pasture/hay and cultivated crops. Woodland combines the three forest classes. For the “two kinds of farmland” chapter, farmland cells are split by their class in the year before development: pasture/hay (NLCD 81) or cultivated crops (82). About 22 ha of farmland cells had a different class in that year and are left out of the split. A small woodland → farmland → developed sequence (14.4 ha) is counted as farmland. Developed includes developed open space.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
-  <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
-  <p><b>What each hectare gives back.</b> Real property tax per hectare is 2026 assessed value × the $0.805 per $100 rate, divided by the mapped 30 m area of each use. Data-center and flex values are the county’s 2026 “Data Center” and “Flex - Industrial” commercial totals. The county counts 254 data-center parcels, 155 with structures, against 122 mapped here, so the data-center figure leans high. Subdivision value is existing detached, townhouse and multifamily units × the 2026 countywide average assessment for detached homes, townhouses and condos. Data-center total tax adds computer-equipment personal property to reach the county’s $1.2 billion FY2026 figure. Jobs are BLS QCEW 2024 employment in NAICS 518210 (computing infrastructure, data processing and hosting) in Loudoun; some operators report staff under other codes, and the county counts more than 17,000 direct and indirect jobs. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. Tax is revenue, not net fiscal return: homes bring service costs such as schools that data centers do not.</p>
+  <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a site today does not establish that the data center caused it.</p>
-  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Loudoun County GIS, Existing Land Use (2025) and Buildings · Loudoun County Commissioner of the Revenue, 2026 Real Estate Assessment Summary and Presentation · Loudoun County Data Center Dashboard · BLS Quarterly Census of Employment and Wages (2024) · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
+  <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · Loudoun County GIS, Existing Land Use (2025) and Buildings · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
   <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=19"></script>
+<script src="story.js?v=20"></script>
 </body>
 </html>
