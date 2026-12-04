@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=38">
+<link rel="stylesheet" href="story.css?v=39">
 </head>
 <body>
 <header class="topbar">
@@ -116,6 +116,7 @@
         <p>Meta reports that its Altoona data centers used <b>1.59 million megawatt-hours</b> of electricity in 2024, 62 percent more than in 2020. That is an average draw of about 180 megawatts, roughly the annual consumption of 150,000 American households.</p>
         <p>The supply is built into the site. Three <span class="sw" style="background:var(--pwr)"></span>MidAmerican Energy substations stand inside the campus fence, 9 kilometres of 161- and 345-kilovolt transmission line cross it, and a 345-kilovolt substation sits 300 metres away. Within 5 kilometres of the campus run 29 kilometres of 345-kilovolt line.</p>
         <p>Meta also reports withdrawing <b>242 megalitres</b> of <span class="sw" style="background:var(--h2o)"></span>water at Altoona in 2024, about 175,000 gallons a day.</p>
+        <p>The same ground farmed in corn and soybeans used a few hundred megawatt-hours of fuel and fertilizer energy a year, roughly <b>one 2,500th</b> of the campus’s electricity. Its crops took up more water, about 1,200 megalitres a season, but almost all of it fell as rain; very little Iowa cropland is irrigated.</p>
         <p class="small">Lines, substations and water features: OpenStreetMap, December 2026. Electricity and water: Meta, 2025 Environmental Data Index.</p>
         <p class="bridge">Farmland is the smallest of a data center’s demands. Across the country, most mapped sites stand where the grid or the water supply is already strained.</p>
       </article>
@@ -220,7 +221,7 @@
   <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>National comparison.</b> American Farmland Trust, <i>Farms Under Threat: The State of the States</i> (2020): about 11 million acres (≈4.5 million ha) of agricultural land converted 2001–2016, nearly 7 million acres to low-density residential. AFT combines land cover with Census housing density, so the comparison is one of order of magnitude.</p>
   <p><b>Farms and the same resources.</b> Irrigation withdrawals (118 billion gallons a day of 322 in total, 2015) are from the U.S. Geological Survey, <i>Estimated Use of Water in the United States in 2015</i> (Circular 1441). The solar projection is from American Farmland Trust, <i>Farms Under Threat 2040: Choosing an Abundant Future</i> (2022), which assumes 2020-era policy and market conditions. The share of converted farmland in high-stress watersheds uses the same site assignment as the water-stress layer.</p>
-  <p><b>Power and water at Altoona.</b> Transmission lines, substations, power plants, waterways, water bodies and water towers within about 12 km of the campus come from OpenStreetMap (Overpass extract, 4 December 2026), so coverage depends on local mapping. Electricity use (1,585,392 MWh in 2024; 980,000 MWh in 2020) and water withdrawal (242 megalitres in 2024) are Meta’s own figures for the Altoona site, from its 2025 Environmental Data Index. The household comparison uses the U.S. Energy Information Administration’s average residential consumption of about 10,800 kWh a year.</p>
+  <p><b>Power and water at Altoona.</b> Transmission lines, substations, power plants, waterways, water bodies and water towers within about 12 km of the campus come from OpenStreetMap (Overpass extract, 4 December 2026), so coverage depends on local mapping. Electricity use (1,585,392 MWh in 2024; 980,000 MWh in 2020) and water withdrawal (242 megalitres in 2024) are Meta’s own figures for the Altoona site, from its 2025 Environmental Data Index. The household comparison uses the U.S. Energy Information Administration’s average residential consumption of about 10,800 kWh a year. The farm comparison is an estimate for 217 ha in a corn–soybean rotation: 2.5–4 million BTU per acre per year for nitrogen fertilizer, field diesel and grain drying (Iowa State University Extension; USDA, 2015 Energy Balance for the Corn-Ethanol Industry), or about 300–650 MWh-equivalent, against 1.59 million MWh of electricity; and about 22 inches of seasonal crop water use (Iowa State University Extension). The farm figure counts fuel and embodied energy; the campus figure counts delivered electricity only, so the gap is understated.</p>
   <p><b>Greenness.</b> Median summer (15 June–15 September) NDVI from Landsat 5, 7, 8 and 9 Collection 2 surface reflectance in Google Earth Engine, with clouds, shadow and snow masked. OLI values are adjusted to the earlier sensors with Roy et al. (2016). The map shows the fall in NDVI between 1995–99 and 2022–24 where the ground was vegetated before (NDVI above 0.3) and is not surface water (JRC Global Surface Water). Parcel figures are area means over Loudoun’s data-center, warehouse and subdivision parcels; “substantial loss” is a fall of more than 0.15. The chart is a three-year running mean. NDVI measures green cover, not habitat quality: lawns, pasture and crops all score green.</p>
   <p><b>Grid reliability risk.</b> NERC’s 2025 Long-Term Reliability Assessment (January 2026) rates each assessment area high, elevated or normal risk of resource shortfalls; the map shows the highest rating in 2026–2030 (Figure 1 and Table 1). NERC publishes no boundaries, so areas were rebuilt from EPA eGRID 2023 subregions and split by state where a subregion straddles two areas (Virginia to PJM, the Carolinas to SERC-East; Nebraska and Kansas to SPP; Idaho, Nevada and Utah to WECC-Basin). Boundaries are approximate.</p>
   <p><b>Water stress.</b> WRI Aqueduct 4.0 baseline annual water stress (withdrawals as a share of available renewable supply), by HydroBASINS level-6 watershed. “High” is 40–80 percent; “extremely high” is above 80 percent. Each site is assigned to the watershed and grid area containing an interior point of its outline.</p>
@@ -233,6 +234,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=38"></script>
+<script src="story.js?v=39"></script>
 </body>
 </html>
