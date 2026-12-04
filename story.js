@@ -303,7 +303,7 @@
         // from the national map: fly in to the 2,280 one-hectare tiles outside Des Moines, then out to national farmland loss
         veil.style.opacity = 0;
         dotsLayer.to({ mode: "map", show: [], alpha: 0 });
-        scaleView.show(true, prev === "where");
+        scaleView.show(true, prev === "where" || prev === "split");
         legend.innerHTML = `<div><span class="sw farm" style="border-radius:1px"></span>Farmland under mapped data centers, 1985–2024</div>
           <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Converted to low-density housing, 2001–2016</div>
           <div><span class="sw" style="background:#e4e2da;border-radius:1px"></span>Converted to other development, 2001–2016</div>`;
