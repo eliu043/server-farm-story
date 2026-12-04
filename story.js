@@ -475,51 +475,64 @@
     } };
   }
 
-  // species networks: every species recorded on data-center parcels vs an equal area of subdivisions (GBIF)
-  const GROUP_COL = { birds: "#3b7dd8", plants: "#5fa83a", insects: "#e0a019", mammals: "#a0522d",
-    "reptiles & amphibians": "#14a39a", fungi: "#b04fb5", other: "#9a9a92" };
+  // species accumulation (rarefaction) curves: data-center parcels vs an equal area of subdivisions (GBIF)
+  const GROUP_LAB = { birds: "Birds", plants: "Plants", insects: "Insects", mammals: "Mammals",
+    "reptiles & amphibians": "Reptiles & amphibians", fungi: "Fungi", other: "Other" };
+  function lnG(z) { // Lanczos log-gamma
+    const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    z -= 1; let x = c[0]; for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+    const t = z + g + 0.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  const lnC = (n, k) => lnG(n + 1) - lnG(k + 1) - lnG(n - k + 1);
+  function rarefy(counts, n) { // Hurlbert expected species in n records
+    const N = counts.reduce((a, b) => a + b, 0), base = lnC(N, n);
+    return counts.reduce((s, ni) => s + (N - ni < n ? 1 : 1 - Math.exp(lnC(N - ni, n) - base)), 0);
+  }
   function initEco(D) {
     const S = D.species, box = document.getElementById("eco"), grid = document.getElementById("ecoGrid");
-    const groups = S.groups, A = (2 * Math.PI) / groups.length;
-    const tree = (key, title) => {
-      const net = S.network[key], sm = S.summary[key];
-      const C = 250, R0 = 62, parts = [], leaves = [];
-      groups.forEach((g, gi) => {
-        const th = -Math.PI / 2 + gi * A, list = net[g] || [];
-        const gx = C + R0 * Math.cos(th), gy = C + R0 * Math.sin(th);
-        parts.push(`<line class="br" x1="${C}" y1="${C}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${GROUP_COL[g]}" pathLength="1" style="transition-delay:${(0.1 * gi).toFixed(2)}s"/>`);
-        // fan the species out in rings inside the group's wedge
-        let ring = 0, placed = 0;
-        list.forEach(([name, n], i) => {
-          let r = 92 + ring * 13, cap = Math.max(3, Math.floor((A * 0.86 * r) / 11));
-          if (placed >= cap) { ring++; placed = 0; r = 92 + ring * 13; cap = Math.max(3, Math.floor((A * 0.86 * r) / 11)); }
-          const a = th + (cap === 1 ? 0 : (placed / (cap - 1) - 0.5) * A * 0.86);
-          placed++;
-          const x = C + r * Math.cos(a), y = C + r * Math.sin(a), d = (0.6 + 0.1 * gi + 0.004 * i).toFixed(2);
-          parts.push(`<line class="tw" x1="${gx.toFixed(1)}" y1="${gy.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GROUP_COL[g]}" pathLength="1" style="transition-delay:${d}s"/>`);
-          leaves.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.6 + 0.9 * Math.log10(n + 1)).toFixed(2)}" fill="${GROUP_COL[g]}" style="transition-delay:${d}s"><title>${name} · ${n} record${n > 1 ? "s" : ""}</title></circle>`);
-        });
-        const lx = C + (R0 + 8) * Math.cos(th), ly = C + (R0 + 8) * Math.sin(th);
-        parts.push(`<circle class="gn" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="4" fill="${GROUP_COL[g]}"/>`);
-        parts.push(`<text class="gl" x="${(C + 34 * Math.cos(th)).toFixed(1)}" y="${(C + 34 * Math.sin(th) + 3).toFixed(1)}" text-anchor="middle">${list.length}</text>`);
-      });
-      return `<figure><svg viewBox="0 0 500 500" role="img" aria-label="${title}: ${sm.species} species recorded">
-          ${parts.join("")}${leaves.join("")}<circle class="hub" cx="${C}" cy="${C}" r="20"/>
-          <text class="hubt" x="${C}" y="${C + 4}" text-anchor="middle">${sm.species}</text></svg>
-        <figcaption><b>${title}</b><span class="note">${fmt(sm.ha)} ha · ${sm.units} units · ${fmt(sm.records)} records · ${sm.species} species</span></figcaption></figure>`;
-    };
-    grid.innerHTML = tree("data_center", "Data-center parcels") + tree("suburb_equal_area", "Subdivisions, same area");
-    document.getElementById("ecoKey").innerHTML = groups.map(g => `<span><span class="sw" style="background:${GROUP_COL[g]}"></span>${g}</span>`).join("");
-    const sm = S.summary, dc = sm.data_center, sb = sm.suburb_equal_area;
+    const sm = S.summary, dc = sm.data_center, sb = sm.suburb_equal_area, EQ = sm.rarefied_to_records;
+    const counts = k => Object.values(S.network[k]).flat().map(([, c]) => c);
+    const W = 640, H = 380, L = 52, R = 150, T = 34, B = 46, XMAX = 20000, YMAX = 1000;
+    const X = n => L + (Math.log10(n) / Math.log10(XMAX)) * (W - L - R), Y = s => H - B - (s / YMAX) * (H - T - B);
+    const curve = (k, N) => { const pts = []; for (let i = 0; i <= 70; i++) { const n = Math.max(1, Math.round(Math.pow(N, i / 70)));
+        pts.push(`${X(n).toFixed(1)},${Y(rarefy(counts(k), n)).toFixed(1)}`); } return "M" + pts.join("L"); };
+    const xt = [1, 10, 100, 1000, 10000].map(v => `<line class="gr" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(v)}" y="${H - B + 16}" text-anchor="middle">${fmt(v)}</text>`).join("");
+    const yt = [0, 250, 500, 750, 1000].map(v => `<line class="gr" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("");
+    const end = (n, s, col, t1, t2, dy = 0) => `<circle cx="${X(n)}" cy="${Y(s)}" r="5" fill="${col}"/>
+      <text class="lab" x="${X(n) + 10}" y="${Y(s) + 4 + dy}" fill="${col}">${t1}</text><text class="sub" x="${X(n) + 10}" y="${Y(s) + 19 + dy}">${t2}</text>`;
+    const chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Species found as records accumulate. Data-center parcels: ${dc.species} species from ${fmt(dc.records)} records. Subdivisions of the same area: ${sb.species} species from ${fmt(sb.records)} records, about ${Math.round(sb.rarefied_species)} at ${fmt(EQ)} records.">
+      ${yt}${xt}
+      <text class="axt" x="${L}" y="${T - 14}">Species found</text>
+      <text class="axt" x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Records collected (log scale)</text>
+      <line class="eq" x1="${X(EQ)}" x2="${X(EQ)}" y1="${T}" y2="${H - B}"/>
+      <text class="eqt" x="${X(EQ) - 6}" y="${T + 10}" text-anchor="end">Equal effort:</text>
+      <text class="eqt" x="${X(EQ) - 6}" y="${T + 24}" text-anchor="end">${fmt(EQ)} records</text>
+      <path class="cv" d="${curve("suburb_equal_area", sb.records)}" stroke="${COL.sub}" pathLength="1"/>
+      <path class="cv" d="${curve("data_center", dc.records)}" stroke="${COL.dc}" pathLength="1"/>
+      <g class="ends">
+        <circle cx="${X(EQ)}" cy="${Y(sb.rarefied_species)}" r="4" fill="var(--paper)" stroke="${COL.sub}" stroke-width="2"/>
+        <text class="mk" x="${X(EQ) + 8}" y="${Y(sb.rarefied_species) + 16}" fill="${COL.sub}">${Math.round(sb.rarefied_species)}</text>
+        ${end(dc.records, dc.species, COL.dc, "Data-center parcels", `${dc.species} species · ${fmt(dc.records)} records`, -6)}
+        ${end(sb.records, sb.species, COL.sub, "Subdivisions", `${sb.species} species · ${fmt(sb.records)} records`)}
+      </g></svg>`;
+    const groups = S.groups.filter(g => dc.species_by_group[g] + sb.species_by_group[g] > 0);
+    const gmax = Math.max(...groups.map(g => Math.max(dc.species_by_group[g], sb.species_by_group[g])));
+    const dumb = groups.map(g => { const a = dc.species_by_group[g], b = sb.species_by_group[g], pa = 100 * a / gmax, pb = 100 * b / gmax;
+      return `<div class="dr"><span>${GROUP_LAB[g] || g}</span><span class="tr"><i style="left:${Math.min(pa, pb)}%;width:${Math.abs(pb - pa)}%"></i>
+        <b style="left:${pb}%;background:${COL.sub}" title="Subdivisions: ${b}"></b><b style="left:${pa}%;background:${COL.dc}" title="Data centers: ${a}"></b></span>
+        <em><span style="color:${COL.dc}">${a}</span> · <span style="color:${COL.sub}">${b}</span></em></div>`; }).join("");
+    grid.innerHTML = `<figure class="acc"><figcaption><b>Subdivisions log more species because more people look there</b></figcaption>${chart}</figure>
+      <figure class="dumb"><figcaption><b>Species recorded, by group</b> <span class="k"><span class="sw" style="background:${COL.dc}"></span>Data-center parcels <span class="sw" style="background:${COL.sub}"></span>Subdivisions, same area</span></figcaption>${dumb}</figure>`;
+    document.getElementById("ecoKey").innerHTML = "";
     const row = (label, a, b, fmtv = fmt) => { const m = Math.max(a, b);
       return `<div class="pair"><span class="lab">${label}</span>
         <div class="row"><span>Data centers</span><span class="bar"><span style="width:${100 * a / m}%;background:${COL.dc}"></span></span><b>${fmtv(a)}</b></div>
         <div class="row"><span>Subdivisions</span><span class="bar"><span style="width:${100 * b / m}%;background:${COL.sub}"></span></span><b>${fmtv(b)}</b></div></div>`; };
     document.getElementById("ecoBars").innerHTML = row("Records, 2010–2025", dc.records, sb.records) + row("Species recorded", dc.species, sb.species) +
-      row(`Species expected at equal effort (${fmt(sm.rarefied_to_records)} records)`, dc.rarefied_species, sb.rarefied_species, v => fmt(Math.round(v)));
+      row(`Species expected at equal effort (${fmt(EQ)} records)`, dc.rarefied_species, sb.rarefied_species, v => fmt(Math.round(v)));
     document.querySelectorAll("[data-sp]").forEach(el => {
-      const [k, f] = el.dataset.sp.split(".");
-      const v = f === "units" ? sm[k][f] : sm[k][f];
+      const [k, f] = el.dataset.sp.split("."), v = sm[k][f];
       el.textContent = typeof v === "number" ? fmt(v) : v;
     });
     let t = null;

@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=29">
+<link rel="stylesheet" href="story.css?v=30">
 </head>
 <body>
 <header class="topbar">
@@ -56,7 +56,7 @@
       <div class="eco" id="eco" hidden>
         <div class="eco-grid" id="ecoGrid"></div>
         <div class="ecokey" id="ecoKey"></div>
-        <span class="small">Every species with at least one GBIF record (2010–2025) inside the parcels, grouped by taxon; dot size scales with records. Hover a dot for the species.</span>
+        <span class="small">Each line shows how many distinct species turn up as records accumulate (rarefaction of GBIF records, 2010–2025). Read the two lines at the same number of records to compare like with like.</span>
       </div>
       <div class="legend" id="storylegend"></div>
       <div class="timeline" id="timeline" hidden>
@@ -217,6 +217,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=29"></script>
+<script src="story.js?v=30"></script>
 </body>
 </html>
