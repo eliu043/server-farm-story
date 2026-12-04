@@ -158,7 +158,7 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
 }
 
 /* opening before/after wipe */
-.single { position: absolute; z-index: 6; top: 24px; bottom: 24px; left: 460px; right: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.single { opacity: 0; transition: opacity .8s; position: absolute; z-index: 6; top: 24px; bottom: 24px; left: 460px; right: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .single[hidden] { display: none; }
 .single .pic { position: relative; height: min(calc(100% - 50px), calc(100vw - 500px)); aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: #ccc; }
 .single .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -203,3 +203,24 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
 @keyframes pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
 .hovertip .maplibregl-popup-content { padding: 4px 8px; font-size: 12px; }
 .bridge { font-style: italic; color: var(--ink); border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 12px !important; }
+.single.in { opacity: 1; }
+/* open-ground networks */
+.eco { position: absolute; z-index: 6; top: 24px; bottom: 24px; left: 460px; right: 24px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.eco[hidden] { display: none; }
+.eco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: min(100%, calc((100vh - 200px) * 2)); }
+.eco figure { margin: 0; }
+.eco .pic { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: #333; }
+.eco .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.55) brightness(.62); }
+.eco svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eco .sealed rect { fill: rgba(225, 225, 232, .32); opacity: 0; transition: opacity .6s; }
+.eco .links line { stroke: #d9f56a; stroke-width: .005; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s ease-out; }
+.eco .nodes circle { fill: var(--farm); stroke: #1b1d22; stroke-width: .002; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .5s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+.eco.grow .sealed rect { opacity: 1; }
+.eco.grow .links line { stroke-dashoffset: 0; }
+.eco.grow .nodes circle { opacity: 1; transform: scale(1); }
+.eco figcaption { font-size: 13px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.eco figcaption .note { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+@media (max-width: 760px) {
+  .eco { left: 12px; right: 12px; top: 12px; bottom: auto; }
+  .eco-grid { gap: 8px; }
+}

@@ -40,9 +40,9 @@
   Promise.all([
     load("data/story.json"), load("data/dots.json"), load("data/cells.geojson"),
     load("data/campuses.geojson"), load("data/regions.geojson"),
-    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"),
-  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona]) => {
-    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona };
+    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"), load("data/eco.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, eco]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, eco };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -173,6 +173,7 @@
     initCompare(D);
     const frameBox = document.getElementById("frames");
     const single = initSingle(D.altoona);
+    const ecoView = initEco(D);
     const louB = bbox2(D.louUses);
     const altoona = D.campuses.features.find(f => f.properties.id === D.altoona.id);
     const altB = bbox(altoona.geometry);
@@ -228,7 +229,9 @@
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
       if (step === "sealed") flipFrames(true);
-      single.show(step === "altoona");
+      // zooming in from the national map: fly first, then lay the photo pair over the arrival point
+      single.show(step === "altoona", prev === "where" ? 3400 : 300);
+      ecoView.show(step === "eco");
       tl.hidden = step !== "lou";
       map.setLayoutProperty("cells3d", "visibility", step === "lou" ? "visible" : "none");
       map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
@@ -241,9 +244,9 @@
       map.setLayoutProperty("fields-line", "visibility", step === "scale" ? "visible" : "none");
 
       if (step === "altoona" || step === "scale") {
-        veil.style.opacity = step === "altoona" ? 1 : 0;
-        dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
-        if (step === "altoona") fit(altB, 40, 0);
+        veil.style.opacity = 0;
+        dotsLayer.to({ mode: "map", show: [], alpha: 0 });
+        if (step === "altoona") fit(altB, 40, prev === "where" ? 3200 : 0, { dz: -0.6 });
         else fit(altB, 40, 2200, { pitch: 50, bearing: -18, dz: 0.35 });
         legend.innerHTML = step === "scale" ? `<div><span class="sw" style="background:rgba(255,255,255,.5);border:1px solid #999;border-radius:1px"></span>One football field, 0.54 ha</div>` : "";
       } else if (step === "grid" || step === "farm") {
@@ -277,6 +280,11 @@
         setYear(1985);
         map.once("moveend", () => { if (current !== step) return; play();
           map.easeTo({ bearing: 12, duration: 9000, easing: t => t, essential: true }); });
+      } else if (step === "eco") {
+        veil.style.opacity = 0.94;
+        dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
+        fit(louB, 30, 1200);
+        legend.innerHTML = "";
       } else if (isLou) {
         veil.style.opacity = 0.92;
         dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
@@ -390,11 +398,43 @@
         set(100 - 100 * e); if (p < 1) raf = requestAnimationFrame(f); };
       raf = requestAnimationFrame(f);
     };
-    return { show(on) {
+    let shown = false;
+    return { show(on, delay = 300) {
+      if (on === shown) return;
+      shown = on;
       cancelAnimationFrame(raf); clearTimeout(timer);
-      if (on === !box.hidden) return;
-      box.hidden = !on;
-      if (on) { set(100); timer = setTimeout(animate, 1400); }
+      box.classList.remove("in");
+      if (!on) { timer = setTimeout(() => { if (!shown) box.hidden = true; }, 500); return; }
+      box.hidden = false; set(100);
+      timer = setTimeout(() => { box.classList.add("in"); timer = setTimeout(animate, 1500); }, delay);
+    } };
+  }
+
+  // open-ground networks: two exemplar parcels, patches and 90 m links drawn over the aerial frames
+  function initEco(D) {
+    const E = D.eco, box = document.getElementById("eco"), grid = document.getElementById("ecoGrid");
+    const name = { data_center: "Data center", suburb: "Subdivision" }, col = { data_center: COL.dc, suburb: COL.sub };
+    const cellF = 30 / 1200;
+    grid.innerHTML = ["data_center", "suburb"].map(u => {
+      const x = E.exemplars[u];
+      const sealed = x.sealed.map(([a, b]) => `<rect x="${(a - cellF / 2).toFixed(4)}" y="${(b - cellF / 2).toFixed(4)}" width="${cellF}" height="${cellF}"/>`).join("");
+      const edges = x.edges.map(([i, j], k) => { const [a, b] = x.nodes[i].p, [c, d] = x.nodes[j].p;
+        return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" pathLength="1" style="transition-delay:${(0.6 + 0.12 * k).toFixed(2)}s"/>`; }).join("");
+      const nodes = x.nodes.map((n, k) => `<circle cx="${n.p[0]}" cy="${n.p[1]}" r="${(0.008 + 0.012 * Math.sqrt(n.ha)).toFixed(4)}" style="transition-delay:${(0.1 + 0.05 * k).toFixed(2)}s"/>`).join("");
+      return `<figure><div class="pic"><img src="img/${x.image}" alt="${name[u]} exemplar, NAIP 2025">
+          <svg viewBox="0 0 1 1" preserveAspectRatio="none"><g class="sealed">${sealed}</g><g class="links">${edges}</g><g class="nodes">${nodes}</g></svg></div>
+        <figcaption><span class="sw" style="background:${col[u]};border-radius:1px"></span>${name[u]}<span class="note"><b>${x.nodes.length}</b> open patch${x.nodes.length === 1 ? "" : "es"} · <b>${x.edges.length}</b> link${x.edges.length === 1 ? "" : "s"}</span></figcaption></figure>`;
+    }).join("");
+    const P = E.per_use, order = ["data_center", "warehouse", "suburb"], mx = Math.max(...order.map(u => P[u].links_per_10ha));
+    document.getElementById("ecoBars").innerHTML = order.map(u =>
+      `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar"><span style="width:${100 * P[u].links_per_10ha / mx}%;background:${USE_COL()[u]}"></span></span><b>${P[u].links_per_10ha.toFixed(1)}</b></div>`).join("") +
+      `<div class="key"><span>Links between open patches per 10 ha, all Loudoun parcels · ${Math.round(P.suburb.unsealed_linked_pct)}% of subdivision open ground is linked, ${Math.round(P.data_center.unsealed_linked_pct)}% on data-center parcels</span></div>`;
+    let t = null;
+    return { show(on) {
+      if (on === !box.hidden && on === box.classList.contains("grow")) return;
+      clearTimeout(t);
+      if (on) { box.hidden = false; t = setTimeout(() => box.classList.add("grow"), 80); }
+      else { box.classList.remove("grow"); box.hidden = true; }
     } };
   }
 

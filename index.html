@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=24">
+<link rel="stylesheet" href="story.css?v=25">
 </head>
 <body>
 <header class="topbar">
@@ -53,6 +53,10 @@
         <div class="frames-grid" id="framesGrid"></div>
         <div class="frames-ctl"><button id="flip" aria-label="Switch year">Show 2012</button><span class="small">Each frame is 1.2 km across · USDA NAIP</span></div>
       </div>
+      <div class="eco" id="eco" hidden>
+        <div class="eco-grid" id="ecoGrid"></div>
+        <span class="small">Loudoun County exemplars, 1.2 km frames, USDA NAIP 2025 · grey squares: 30 m cells at least a quarter sealed</span>
+      </div>
       <div class="legend" id="storylegend"></div>
       <div class="timeline" id="timeline" hidden>
         <button id="play" aria-label="Play timeline">▶</button>
@@ -62,21 +66,6 @@
     </div>
 
     <div class="steps">
-      <article class="step" data-step="altoona" data-title="Altoona, 2011">
-        <p class="num">Altoona, Iowa</p>
-        <h2>In 2011, this was corn and soybeans</h2>
-        <p>Square fields east of Altoona, outside Des Moines. Fourteen years later the same ground holds the data halls of Meta’s Altoona campus.</p>
-        <p>Of the campus’s <b>248 ha</b>, <span class="sw farm"></span><b>217 ha</b> was cropland the year before the satellite record shows it developed. In the USDA cropland record, <b>76%</b> of converted farm cells around Altoona were corn or soybeans.</p>
-      </article>
-
-      <article class="step" data-step="scale" data-title="How big is a hectare">
-        <p class="num">Altoona, Iowa · to scale</p>
-        <h2>248 hectares is about 460 football fields</h2>
-        <p>A hectare is a square 100 m on a side, a little under two American football fields, end zones included. Each white tile is one field at true scale.</p>
-        <p class="count"><b id="fieldCount">0</b> whole fields fit inside the fence line</p>
-        <p class="bridge">Is Altoona typical? We traced the ground under every mapped data center in the country.</p>
-      </article>
-
       <article class="step" data-step="grid" data-title="What was here">
         <p class="num">What was here</p>
         <h2>644 sites, as 1,000 dots</h2>
@@ -97,7 +86,22 @@
         <h2>Five places hold 44% of the conversion</h2>
         <p>Each dot returns to where it was sampled. Circles show farmland and woodland converted under mapped sites in each 50 km cell.</p>
         <ol class="rank" id="rank"></ol>
-        <p class="bridge">4,300 football fields sounds like a lot. Is it?</p>
+        <p class="bridge">Zoom in on one of them.</p>
+      </article>
+
+      <article class="step" data-step="altoona" data-title="Altoona, 2011">
+        <p class="num">Altoona, Iowa</p>
+        <h2>In 2011, this was corn and soybeans</h2>
+        <p>Zoom in on the largest single footprint in the inventory: square fields east of Altoona, outside Des Moines. Fourteen years later the same ground holds the data halls of Meta’s Altoona campus.</p>
+        <p>Of the campus’s <b>248 ha</b>, <span class="sw farm"></span><b>217 ha</b> was cropland the year before the satellite record shows it developed. In the USDA cropland record, <b>76%</b> of converted farm cells around Altoona were corn or soybeans.</p>
+      </article>
+
+      <article class="step" data-step="scale" data-title="How big is a hectare">
+        <p class="num">Altoona, Iowa · to scale</p>
+        <h2>248 hectares is about 460 football fields</h2>
+        <p>A hectare is a square 100 m on a side, a little under two American football fields, end zones included. Each white tile is one field at true scale.</p>
+        <p class="count"><b id="fieldCount">0</b> whole fields fit inside the fence line</p>
+        <p class="bridge">Across all 644 sites, the farmland adds up to about 4,300 football fields. Is that a lot?</p>
       </article>
 
       <article class="step" data-step="tiny" data-title="A scale check">
@@ -124,7 +128,17 @@
         <p>Farmland is 57% of converted data-center land in Loudoun and 56% of converted subdivision land. But a subdivision keeps yards, verges and trees; a data center paves most of the ground around its halls: 64% impervious on average, against 42%.</p>
         <figure class="cmp" id="cmpImp"></figure>
         <p><b>44%</b> of converted data-center cells are at least three-quarters impervious, against <b>2%</b> in subdivisions.</p>
+        <p class="bridge">Sealed ground is one half of it. What about the ground that stays open?</p>
         <p class="small">Same 1.2 km frame, USDA NAIP. The data center and the subdivision were both pasture in 2012; the warehouse was wooded.</p>
+      </article>
+
+      <article class="step" data-step="eco" data-title="What stays open">
+        <p class="num">What stays open</p>
+        <h2>A few leftover blocks, or a web of yards</h2>
+        <p>Both keep some ground open: <b>30%</b> of data-center parcels and <b>34%</b> of subdivision land is less than a quarter sealed. The difference is how it connects. <span class="sw farm"></span>Circles are open patches; lines join patches within 90 m, a gap small birds, pollinators and small mammals cross routinely.</p>
+        <figure class="cmp" id="ecoBars"></figure>
+        <p class="small">A connectivity proxy from 30 m satellite cells (2024 impervious cover), not a wildlife survey. Lawns are not native meadow.</p>
+        <p class="bridge">If data-center campuses keep a third of their ground open anyway, could it be planted and linked as native grassland, the habitat this land was before?</p>
       </article>
 
       <article class="step" data-step="end" data-title="The atlas">
@@ -179,15 +193,16 @@
   <p><b>Crops or grass.</b> For farmland cells converted 2009–2022, the USDA Cropland Data Layer (via Microsoft Planetary Computer) for the year before development was sampled at each cell centre. Corn and soybeans make up 76% of those cells near Altoona and 83% near Omaha; around Loudoun the most common class is grass/pasture. This check covers the campus outlines only.</p>
   <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>National comparison.</b> American Farmland Trust, <i>Farms Under Threat: The State of the States</i> (2020): about 11 million acres (≈4.5 million ha) of agricultural land converted 2001–2016, nearly 7 million acres to low-density residential. AFT combines land cover with Census housing density, so the comparison is one of order of magnitude.</p>
+  <p><b>What stays open.</b> Within each Loudoun land-use unit, 30 m cells with 2024 Annual NLCD fractional impervious cover below 25% are counted as open. Touching open cells form patches, and patches within 90 m of each other are linked. The same priority as the comparison applies where uses overlap. This is a structural proxy for habitat connectivity, not a survey of species.</p>
   <p><b>Unresolved.</b> Cells not confirmed developed by 2024, plus any history whose last change is too recent to meet the three-year rule (1,001 ha provisional), are grouped as unresolved.</p>
   <p><b>Dots.</b> The 1,000 dots are a systematic sample of cells taken in class order, so each class gets dots in proportion to its area. Each dot is placed at a real sampled cell.</p>
   <p><b>Loudoun comparison.</b> Land uses come from Loudoun County’s Existing Land Use layers (as of 1 July 2025): parcels coded data center (122 parcels, 1,514 ha of 30 m cells) and light industrial/flex (463 parcels, 952 ha), and residential subdivisions with at least one existing home per gross acre (338 subdivisions, 8,637 ha, 67,699 homes). Where polygons overlap, data center takes priority over warehouse, and warehouse over subdivision. Every cell in each use goes through the same three-year persistence rule. Imperviousness is the Annual NLCD Fractional Impervious Surface layer for 2024. Building cover uses the county’s building outlines (updated 2023–25), clipped to each use. On data-center parcels the satellite first-developed year comes a median of 12 years before the county’s recorded year built, which reflects earlier grading and site works.</p>
   <p><b>What this does not show.</b> The first developed year is not a verified construction or opening date. Cover change beneath a site today does not establish that the data center caused it.</p>
   <p><b>Sources.</b> USGS Annual NLCD C1V1 via Source Cooperative · PNNL/IM3 Data Center Atlas (doi:10.57931/3017294) / © OpenStreetMap contributors, ODbL · Rosenberg, K. V. et al. (2019) “Decline of the North American avifauna,” <i>Science</i> 366: 120–124 · USDA NASS Cropland Data Layer · Loudoun County GIS, Existing Land Use (2025) and Buildings · USDA NAIP via Microsoft Planetary Computer · Basemap OpenFreeMap / OpenMapTiles / OpenStreetMap · Imagery Esri World Imagery.</p>
-  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Opening frames: <code>scripts/altoona_naip_frames.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison: <code>scripts/loudoun/</code>.</p>
+  <p class="small">Analysis code: <code>assignment-3/src/national_screen.py</code>, <code>analyze_national.py</code>. Expanded site screen: <code>scripts/national_sites.py</code>. Opening frames: <code>scripts/altoona_naip_frames.py</code>. Story assets: <code>scripts/prepare_story_data.py</code>; Loudoun comparison and open-ground networks: <code>scripts/loudoun/</code>.</p>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=24"></script>
+<script src="story.js?v=25"></script>
 </body>
 </html>
