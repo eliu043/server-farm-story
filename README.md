@@ -2,7 +2,7 @@
 
 A scrolling narrative and map about what the ground beneath 644 mapped U.S. data-center sites (132 campus outlines and 512 building-outline sites) was before it became developed, 1985–2024. Most often, it was farmland.
 
-- **Story**: the 1,000-dot grid moves onto the map. Next come the 50 km concentration circles and three satellite close-ups with a 1985–2024 timeline: Loudoun/Prince William VA, Altoona IA and Sarpy/Douglas NE. The last chapter, "Two kinds of farmland", shows that 77% of the farmland converted in Loudoun was pasture/hay (grassland habitat), against 0–3% in the Midwest regions.
+- **Story**: a nine-step walkthrough, stepped with the arrow keys or a clicker. It opens on Meta's Altoona campus (NAIP 2011 → 2025 wipe, football fields at true scale). The 1,000-dot grid shows what the ground under 644 mapped sites was, then the dots fly onto the map. A scale check sets data-center farmland (2,280 ha) against U.S. farmland conversion 2001–2016 (≈4.5 million ha, American Farmland Trust). Loudoun/Prince William VA follows in a tilted 3D timeline: open grass, mostly pasture/hay, already zoned. The Sealed chapter compares data centers, warehouses and subdivisions, and the walkthrough ends at the atlas.
 - **Is this just sprawl? (Loudoun pilot)**: data-center parcels, light-industrial/flex parcels (warehouses) and residential subdivisions, from Loudoun County's 2025 Existing Land Use layers, go through the same 40-year land-cover rule. Data centers took the same pasture and woodland as subdivisions, about a decade later (median 2016 against 2003). Their converted land is 64% impervious, close to warehouses (66%) and far above subdivisions (42%). Fixed-scale before/after USDA NAIP aerial frames show one example of each.
 - **Map**: all 644 sites with 30 m prior-cover cells, a satellite toggle, a conversion timeline, search and a fly-to list.
 - **Methods**: definitions, limits and sources.
@@ -37,7 +37,7 @@ After editing `story.js` or `story.css`, bump the `?v=` query string in `index.h
 
 ## Interpretation
 
-The first developed-cover year is not a verified construction date. Cover change beneath a site does not by itself show that the data center caused it. The pasture/hay chapter describes the type of habitat removed, not birds counted.
+The first developed-cover year is not a verified construction date. Cover change beneath a site does not by itself show that the data center caused it. The grassland-habitat line describes the type of habitat removed, not birds counted.
 
 ## Sources and attribution
 

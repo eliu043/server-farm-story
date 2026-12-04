@@ -109,6 +109,7 @@
 
   /* ----------------------------------------------------------------- story */
   const FIELD_HA = 0.5351; // American football field incl. end zones, 360 × 160 ft
+  const TINY = { dc: 2280, all: 4.45e6, ldr: 2.83e6 }; // ha; AFT Farms Under Threat (2020), 11 M and ~7 M acres
   const GROUP_NAME = ["Loudoun & Prince William, VA", "Omaha area, NE", "Altoona, IA", "Clarksville, TN", "Quincy, WA", "Everywhere else"];
   function initStory(D) {
     const { story } = D;
@@ -142,10 +143,22 @@
     const yr = document.getElementById("year"), yrOut = document.getElementById("yearout");
     let ready = false, pending = null, current = null, cellMode = "prior";
 
+    // hectares first developed per year (Loudoun card), highlighted up to the timeline year
+    const drawBars = year => document.querySelectorAll("[data-bars]").forEach(fig => {
+      const v = story.regions[fig.dataset.bars].converted_by_year, mx = Math.max(...v), w = 100 / v.length;
+      fig.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Hectares first classified as developed each year, 1985–2024">${
+        v.map((h, i) => `<rect x="${i * w + 0.15}" width="${w - 0.3}" y="${38 - 36 * h / mx}" height="${Math.max(36 * h / mx, h > 0 ? 0.6 : 0)}" fill="${1985 + i <= year ? COL.dc : COL.open}"/>`).join("")
+      }<line x1="0" x2="100" y1="38" y2="38" stroke="#aaa" stroke-width=".3"/></svg>
+      <figcaption><span>1985</span><span>Hectares first developed each year · peak ${fmt(mx)} ha</span><span>2024</span></figcaption>`;
+    });
+    drawBars(2024);
     const cellColor = y => cellMode === "p" ? colorExprP(y) : colorExpr(y);
     const setYear = y => {
       yr.value = y; yrOut.textContent = y;
-      if (ready) map.setPaintProperty("cells", "fill-color", cellColor(y));
+      drawBars(y);
+      if (!ready) return;
+      map.setPaintProperty("cells", "fill-color", cellColor(y));
+      map.setPaintProperty("cells3d", "fill-extrusion-height", ["case", ["all", [">", ["get", "y"], 0], ["<=", ["get", "y"], y]], 45, 0]);
     };
     yr.addEventListener("input", () => { stopPlay(); setYear(+yr.value); });
     let playTimer = null;
@@ -187,13 +200,23 @@
         paint: { "fill-color": "#ffffff", "fill-opacity": 0.28 } });
       map.addLayer({ id: "fields-line", type: "line", source: "fields", filter: ["<", ["get", "i"], 0],
         paint: { "line-color": "#ffffff", "line-width": 1, "line-opacity": 0.95 } });
+      map.addLayer({ id: "cells3d", type: "fill-extrusion", source: "cells", filter: ["==", ["get", "r"], "31_38"],
+        layout: { visibility: "none" },
+        paint: { "fill-extrusion-color": COL.dc, "fill-extrusion-opacity": 0.85, "fill-extrusion-height": 0,
+          "fill-extrusion-height-transition": { duration: 350 } } });
       ["cells", "campus-line", "regions"].forEach(id => setOpacity(map, id, 0));
       campusPopup(map);
       ready = true;
       if (pending) { const s = pending; pending = null; go(s); }
     });
 
-    const fit = (b, pad = 60, dur = 2000) => map.fitBounds(b, { padding: storyPadding(pad), maxZoom: 15.5, duration: dur, essential: true });
+    // camera: frame bounds, optionally tilted and turned; flat steps always reset pitch and bearing
+    const fit = (b, pad = 60, dur = 2000, { pitch = 0, bearing = 0, dz = 0 } = {}) => {
+      const c = map.cameraForBounds(b, { padding: storyPadding(pad), maxZoom: 15.5, bearing });
+      const opt = { center: c.center, zoom: Math.min(15.5, c.zoom + dz), bearing, pitch, essential: true };
+      if (dur === 0) map.jumpTo(opt); else map.flyTo({ ...opt, duration: dur, curve: 1.3 });
+    };
+    const flat = (dur) => fit(US, 20, dur);
 
     function go(step) {
       if (!ready) { pending = step; return; }
@@ -207,6 +230,7 @@
       if (step === "sealed") flipFrames(true);
       single.show(step === "altoona");
       tl.hidden = step !== "lou";
+      map.setLayoutProperty("cells3d", "visibility", step === "lou" ? "visible" : "none");
       map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
       labelsOnImagery(map, onSat);
       setOpacity(map, "cells", step === "lou" ? 1 : 0);
@@ -219,18 +243,25 @@
       if (step === "altoona" || step === "scale") {
         veil.style.opacity = step === "altoona" ? 1 : 0;
         dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
-        fit(altB, 40, prev === "altoona" || prev == null ? 0 : 1800);
+        if (step === "altoona") fit(altB, 40, 0);
+        else fit(altB, 40, 2200, { pitch: 50, bearing: -18, dz: 0.35 });
         legend.innerHTML = step === "scale" ? `<div><span class="sw" style="background:rgba(255,255,255,.5);border:1px solid #999;border-radius:1px"></span>One football field, 0.54 ha</div>` : "";
       } else if (step === "grid" || step === "farm") {
         veil.style.opacity = 1;
-        map.fitBounds(US, { padding: storyPadding(), duration: 0 });
+        flat(0);
         dotsLayer.to({ mode: "grid", show: step === "grid" ? CLS : ["farm", "wood"], alpha: 1, dim: step === "farm" ? { wood: 0.6 } : null });
         legend.innerHTML = legendHTML(CLS);
       } else if (step === "where") {
         veil.style.opacity = 0.15;
-        map.fitBounds(US, { padding: storyPadding(), duration: prev === "farm" ? 0 : 1200 });
+        flat(prev === "farm" ? 0 : 1200);
         dotsLayer.to({ mode: "map", show: ["farm", "wood"], alpha: 0.9 });
         legend.innerHTML = legendHTML(["farm", "wood"]) + `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Converted per 50 km cell</div>`;
+      } else if (step === "tiny") {
+        veil.style.opacity = 1;
+        dotsLayer.to({ mode: "tiny", show: ["farm"], alpha: 1 });
+        legend.innerHTML = `<div><span class="sw farm" style="border-radius:1px"></span>Farmland under mapped data centers, 1985–2024</div>
+          <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Converted to low-density housing, 2001–2016</div>
+          <div><span class="sw" style="background:#e4e2da;border-radius:1px"></span>Converted to other development, 2001–2016</div>`;
       } else if (step === "split") {
         veil.style.opacity = 1;
         dotsLayer.to({ mode: "split", show: ["farm"], alpha: 1 });
@@ -240,11 +271,12 @@
         veil.style.opacity = 0;
         dotsLayer.to({ mode: "split", show: [], alpha: 0 });
         cellMode = "p";
-        fit([[-77.60, 38.93], [-77.42, 39.06]], 40, 2400);
+        fit([[-77.56, 38.95], [-77.43, 39.05]], 30, 2600, { pitch: 60, bearing: -28, dz: 0.6 });
         legend.innerHTML = `<div><span class="sw pasture" style="border-radius:1px"></span>Pasture/hay, mostly grass</div>
           <div><span class="sw farm" style="border-radius:1px"></span>Cultivated crops</div>` + legendHTML(["wood", "other", "dev85", "open"], false) + `<div><span class="sw" style="background:${COL.dc};border-radius:1px"></span>${LABEL.dev}</div>`;
         setYear(1985);
-        map.once("moveend", () => { if (current === step) play(); });
+        map.once("moveend", () => { if (current !== step) return; play();
+          map.easeTo({ bearing: 12, duration: 9000, easing: t => t, essential: true }); });
       } else if (isLou) {
         veil.style.opacity = 0.92;
         dotsLayer.to({ mode: "grid", show: [], alpha: 0 });
@@ -252,7 +284,7 @@
         legend.innerHTML = "";
       } else if (step === "end") {
         veil.style.opacity = 0.2;
-        map.fitBounds(US, { padding: storyPadding(), duration: 1500 });
+        flat(1800);
         dotsLayer.to({ mode: "map", show: CLS, alpha: 0.85 });
         legend.innerHTML = legendHTML(CLS);
       }
@@ -404,8 +436,8 @@
     // split layout: farm dots in one row-block per place, pasture first
     const farm = dots.filter(d => d.c === "farm");
     const byG = GROUP_NAME.map((_, gi) => farm.filter(d => d.g === gi).sort((a, b) => (b.p === 1) - (a.p === 1)));
-    let W = 0, H = 0, dpr = 1, cell = 10, gx0 = 0, gy0 = 0, area = null, split = null;
-    const st = { mode: "grid", start: 0, dur: 2200, alpha: {}, alphaFrom: {}, alphaTo: {}, aStart: 0, labels: 0, labelsFrom: 0, labelsTo: 0 };
+    let W = 0, H = 0, dpr = 1, cell = 10, gx0 = 0, gy0 = 0, area = null, split = null, tiny = null;
+    const st = { box: 0, boxFrom: 0, boxTo: 0, mode: "grid", start: 0, dur: 2200, alpha: {}, alphaFrom: {}, alphaTo: {}, aStart: 0, labels: 0, labelsFrom: 0, labelsTo: 0 };
     CLS.forEach(k => st.alpha[k] = st.alphaFrom[k] = st.alphaTo[k] = 0);
     let raf = null;
 
@@ -425,6 +457,12 @@
       const sc = Math.min((area.w - labelW) / maxCols, (area.h - blockGap * byG.length) / (lines * byG.length), 16);
       const totalH = byG.length * (lines * sc + blockGap);
       split = { lines, labelW, sc, blockGap, y0: area.y + (area.h - totalH) / 2, x0: area.x + (desktop() ? 0 : 0) };
+      // tiny: national farmland conversion 2001–2016 as one square, data-center farmland to scale in its corner
+      const L = Math.min(area.w * 0.82, area.h * 0.86);
+      const sdc = Math.max(3, L * Math.sqrt(TINY.dc / TINY.all));
+      tiny = { L, x0: area.x + (area.w - L) / 2, y0: area.y + (area.h - L) / 2, sdc };
+      const fc = Math.ceil(Math.sqrt(farm.length));
+      farm.forEach((d, k) => { d.tx = tiny.x0 + 8 + ((k % fc) + 0.5) * sdc / fc; d.ty = tiny.y0 + 8 + (Math.floor(k / fc) + 0.5) * sdc / fc; });
       byG.forEach((g, gi) => g.forEach((d, k) => {
         d.splx = split.x0 + split.labelW + (Math.floor(k / lines) + 0.5) * sc;
         d.sply = split.y0 + gi * (lines * sc + blockGap) + (desktop() ? 0 : 14) + (k % lines + 0.5) * sc;
@@ -439,6 +477,7 @@
         return [pt.x + rr * Math.cos(th), pt.y + rr * Math.sin(th), rMap()];
       }
       if (st.mode === "split" && d.c === "farm") return [d.splx, d.sply, split.sc * 0.38];
+      if (st.mode === "tiny" && d.c === "farm") return [d.tx, d.ty, 0.5];
       return [gx0 + (d.i % COLS + 0.5) * cell, gy0 + (Math.floor(d.i / COLS) + 0.5) * cell, cell * 0.36];
     }
     const colour = d => st.mode === "split" && d.c === "farm" && d.p === 1 ? COL.pasture : COL[d.c];
@@ -452,6 +491,8 @@
       CLS.forEach(k => st.alpha[k] = st.alphaFrom[k] + (st.alphaTo[k] - st.alphaFrom[k]) * ap);
       st.labels = st.labelsFrom + (st.labelsTo - st.labelsFrom) * ap;
       const busy = p < 1 || ap < 1;
+      st.box = st.boxFrom + (st.boxTo - st.boxFrom) * ap;
+      if (st.box > 0.01) drawTiny(st.box);
       for (const d of dots) {
         const a = st.alpha[d.c] * (st.dim?.[d.c] ?? 1);
         const [tx, ty, tr] = target(d);
@@ -485,6 +526,24 @@
     }
     let mapMoving = false;
     const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    function drawTiny(a) {
+      const { L, x0, y0, sdc } = tiny, hh = L * TINY.ldr / TINY.all;
+      const f = desktop() ? 13 : 11;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#e4e2da"; ctx.fillRect(x0, y0, L, L);
+      ctx.fillStyle = COL.sub; ctx.globalAlpha = a * 0.75; ctx.fillRect(x0, y0 + L - hh, L, hh);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = COL.farm; ctx.strokeStyle = COL.dev; ctx.lineWidth = 1;
+      ctx.fillRect(x0 + 8, y0 + 8, sdc, sdc); ctx.strokeRect(x0 + 8, y0 + 8, sdc, sdc);
+      ctx.fillStyle = "#18201b"; ctx.textAlign = "left";
+      ctx.font = `600 ${f}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      ctx.fillText("← Farmland under every mapped data center", x0 + 16 + sdc, y0 + 8 + sdc / 2 + 4);
+      ctx.font = `${f}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      ctx.fillText("2,280 ha, 1985–2024", x0 + 16 + sdc, y0 + 8 + sdc / 2 + 4 + f + 3);
+      ctx.fillText("U.S. farm and ranch land developed, 2001–2016 · 4.5 million ha", x0 + 10, y0 + L - hh - 12);
+      ctx.font = `600 ${f}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      ctx.fillText("Low-density housing · 2.8 million ha", x0 + 10, y0 + L - hh + f + 8);
+    }
 
     function to({ mode, show, alpha, dim = null }) {
       const now = performance.now();
@@ -496,6 +555,8 @@
       CLS.forEach(k => { st.alphaFrom[k] = st.alpha[k]; st.alphaTo[k] = show.includes(k) ? alpha : (alpha > 0 && show.length ? 0.06 : 0); });
       if (mode === "split") CLS.forEach(k => { if (k !== "farm") st.alphaTo[k] = 0; });
       st.labelsFrom = st.labels; st.labelsTo = mode === "split" && show.length ? 1 : 0;
+      st.boxFrom = st.box; st.boxTo = mode === "tiny" && show.length ? 1 : 0;
+      if (mode === "tiny") CLS.forEach(k => { if (k !== "farm") st.alphaTo[k] = 0; });
       st.aStart = now;
       kick();
     }
@@ -556,23 +617,95 @@
   }
 
   /* -------------------------------------------------------------- explorer */
+  // site bubbles: area -> radius (px), farmland share -> colour; merge into clusters when zoomed out
+  const SITE_R = ha => ["+", 4, ["*", 1.5, ["sqrt", ha]]];
+  const FARM_RAMP = share => ["interpolate", ["linear"], share, 0, "#e9e9e2", 0.5, "#dff07c", 1, COL.farm];
+  function sitePopupHTML(p) {
+    const pf = p.ha ? Math.round(100 * p.farm / p.ha) : 0;
+    return `<h3>${p.name}</h3><div>${p.place}${p.kind === "buildings" ? ` · ${p.buildings} building outline${p.buildings > 1 ? "s" : ""}` : " · campus outline"}</div>
+      <div style="margin-top:6px">${p.ha} ha mapped · <b>${p.farm}</b> ha (${pf}%) farmland, <b>${p.wood}</b> ha woodland before development</div>
+      ${p.year && p.year !== "null" ? `<div>Median first developed year: ${p.year}</div>` : ""}`;
+  }
   function initExplorer(D) {
     const map = new maplibregl.Map({ container: "explore", style: STYLE, bounds: US,
       fitBoundsOptions: { padding: 30 }, dragRotate: false, attributionControl: { compact: true } });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.touchZoomRotate.disableRotation();
-    document.getElementById("maplegend").innerHTML =
-      legendHTML(["farm", "wood", "other", "dev85", "open"], false) +
-      `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Converted per 50 km cell (zoomed out)</div>`;
+    const sizeKey = [1, 25, 250].map(h => { const r = 4 + 1.5 * Math.sqrt(h);
+      return `<span class="bub"><i style="width:${2 * r}px;height:${2 * r}px"></i>${h} ha</span>`; }).join("");
+    const baseLegend = `<div class="bubkey">${sizeKey}</div>
+      <div><span class="ramp"></span>Share of the site that was farmland, 0–100%</div>
+      <div class="small" style="margin:2px 0 8px">Numbered circles group nearby sites; click to zoom in. Outlines and cells appear from city scale.</div>` +
+      legendHTML(["farm", "wood", "other", "dev85", "open"], false);
+    document.getElementById("maplegend").innerHTML = baseLegend;
+
+    const items = D.campuses.features.map(f => ({ f, p: f.properties, b: bbox(f.geometry) })).sort((a, b) => b.p.conv - a.p.conv);
+    const centre = b => [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+    const pts = { type: "FeatureCollection", features: items.map(({ p, b }) => ({ type: "Feature",
+      properties: { id: p.id, name: p.name, ha: p.ha, farm: p.farm }, geometry: { type: "Point", coordinates: centre(b) } })) };
+    const pop = new maplibregl.Popup({ closeButton: true, maxWidth: "270px", offset: 30, anchor: "bottom" });
+    const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "hovertip" });
+    const pulse = document.createElement("div"); pulse.innerHTML = '<div class="pulse"></div>';
+    const marker = new maplibregl.Marker({ element: pulse });
+    let selected = null;
 
     map.on("load", () => {
-      addData(map, D, { regionsMaxZoom: 8 });
-      campusPopup(map);
-      map.on("click", "regions", e => map.flyTo({ center: e.features[0].geometry.coordinates, zoom: 10 }));
+      addData(map, D, { regionsMaxZoom: 0 });
+      map.setLayoutProperty("regions", "visibility", "none");
+      map.addLayer({ id: "campus-sel", type: "line", source: "campuses", filter: ["==", ["get", "id"], ""],
+        paint: { "line-color": "#ff4f9a", "line-width": 3 } });
+      map.addSource("sites", { type: "geojson", data: pts, cluster: true, clusterMaxZoom: 10, clusterRadius: 26,
+        clusterProperties: { ha: ["+", ["get", "ha"]], farm: ["+", ["get", "farm"]] } });
+      const share = ["/", ["get", "farm"], ["max", ["get", "ha"], 0.01]];
+      map.addLayer({ id: "clusters", type: "circle", source: "sites", filter: ["has", "point_count"],
+        paint: { "circle-radius": ["min", 34, ["+", 9, ["*", 1.5, ["sqrt", ["get", "ha"]]]]], "circle-color": FARM_RAMP(share),
+          "circle-stroke-color": COL.dev, "circle-stroke-width": 1, "circle-opacity": 0.92 } });
+      map.addLayer({ id: "cluster-n", type: "symbol", source: "sites", filter: ["has", "point_count"],
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 11, "text-font": ["Noto Sans Regular"], "text-allow-overlap": true },
+        paint: { "text-color": COL.dev } });
+      // single sites: bubbles fade out as the outlines take over at street scale
+      map.addLayer({ id: "site-dot", type: "circle", source: "sites", filter: ["!", ["has", "point_count"]],
+        paint: { "circle-radius": SITE_R(["get", "ha"]), "circle-color": FARM_RAMP(share),
+          "circle-stroke-color": COL.dev, "circle-stroke-width": 1,
+          "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.92, 15, 0],
+          "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, 1, 15, 0] } });
+      map.on("click", "clusters", async e => {
+        const f = e.features[0];
+        const z = await map.getSource("sites").getClusterExpansionZoom(f.properties.cluster_id);
+        map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(z + 1, 13), duration: 900 });
+      });
+      map.on("click", "site-dot", e => select(e.features[0].properties.id));
+      map.on("click", "campus-hit", e => select(e.features[0].properties.id, false));
+      ["clusters", "site-dot", "campus-hit"].forEach(l => {
+        map.on("mouseenter", l, () => map.getCanvas().style.cursor = "pointer");
+        map.on("mouseleave", l, () => { map.getCanvas().style.cursor = ""; hover.remove(); });
+      });
+      map.on("mousemove", "site-dot", e => { const p = e.features[0].properties;
+        hover.setLngLat(e.features[0].geometry.coordinates).setHTML(`<b>${p.name}</b> · ${p.ha} ha`).addTo(map); });
     });
+
+    // select a site: fly to a zoom where it is legible, mark it, outline it, open its card
+    function select(id, move = true) {
+      const it = items.find(x => x.p.id === id); if (!it) return;
+      selected = id;
+      hover.remove();
+      const c = centre(it.b);
+      map.setFilter("campus-sel", ["==", ["get", "id"], id]);
+      marker.setLngLat(c).addTo(map);
+      pop.setLngLat(c).setHTML(sitePopupHTML(it.p)).addTo(map);
+      if (move) {
+        const cam = map.cameraForBounds(it.b, { padding: 90 });
+        map.flyTo({ center: c, zoom: Math.max(13.5, Math.min(17, cam.zoom)), duration: 1800, essential: true });
+        if (!sat.checked) { sat.checked = true; map.setLayoutProperty("sat", "visibility", "visible"); labelsOnImagery(map, true); }
+      }
+      list.querySelectorAll("li").forEach(li => li.classList.toggle("sel", li.dataset.id === id));
+    }
+    pop.on("close", () => { if (selected) { marker.remove(); map.setFilter("campus-sel", ["==", ["get", "id"], ""]); selected = null;
+      list.querySelectorAll("li.sel").forEach(li => li.classList.remove("sel")); } });
 
     const sat = document.getElementById("sat");
     sat.addEventListener("change", () => { map.setLayoutProperty("sat", "visibility", sat.checked ? "visible" : "none"); labelsOnImagery(map, sat.checked); });
+    document.getElementById("resetView").addEventListener("click", () => { pop.remove(); map.fitBounds(US, { padding: 30, duration: 1400 }); });
     const on = document.getElementById("timelineOn"), box = document.getElementById("mtimeline");
     const yr = document.getElementById("myear"), out = document.getElementById("myearout"), pb = document.getElementById("mplay");
     const legend = document.getElementById("maplegend");
@@ -581,7 +714,7 @@
     const stop = () => { clearInterval(timer); timer = null; pb.textContent = "▶"; };
     on.addEventListener("change", () => {
       box.hidden = !on.checked; stop();
-      if (on.checked) { setY(+yr.value); legend.insertAdjacentHTML("afterbegin", `<div id="devkey"><span class="sw dev" ></span>${LABEL.dev}</div>`); }
+      if (on.checked) { setY(+yr.value); legend.insertAdjacentHTML("beforeend", `<div id="devkey"><span class="sw dev" ></span>${LABEL.dev}</div>`); }
       else { map.setPaintProperty("cells", "fill-color", colorExpr(null)); document.getElementById("devkey")?.remove(); }
     });
     yr.addEventListener("input", () => { stop(); setY(+yr.value); });
@@ -592,27 +725,20 @@
     });
 
     // site list
-    const items = D.campuses.features.map(f => ({ f, p: f.properties })).sort((a, b) => b.p.conv - a.p.conv);
     const list = document.getElementById("list"), q = document.getElementById("q"), count = document.getElementById("count");
     const render = () => {
       const s = q.value.trim().toLowerCase();
       const hits = items.filter(({ p }) => !s || (p.name + " " + p.place).toLowerCase().includes(s));
       count.textContent = `${hits.length} of ${items.length} sites, sorted by converted area`;
-      list.innerHTML = hits.map(({ p }, i) => {
+      list.innerHTML = hits.map(({ p }) => {
         const pf = 100 * p.farm / p.ha, pw = 100 * p.wood / p.ha;
-        return `<li tabindex="0" data-id="${p.id}">${p.name}<span class="sub">${p.place} · ${p.ha} ha · ${fmt(pf)}% farmland</span>
+        return `<li tabindex="0" data-id="${p.id}" class="${p.id === selected ? "sel" : ""}">${p.name}<span class="sub">${p.place} · ${p.ha} ha · ${fmt(pf)}% farmland</span>
           <span class="bar5"><span style="width:${pf}%;background:${COL.farm}"></span><span style="width:${pw}%;background:${COL.wood}"></span></span></li>`;
       }).join("");
     };
     q.addEventListener("input", render); render();
-    const fly = id => {
-      const it = items.find(x => x.p.id === id); if (!it) return;
-      const b = bbox(it.f.geometry);
-      map.fitBounds(b, { padding: 80, maxZoom: 16, duration: 1600 });
-      if (!sat.checked) { sat.checked = true; map.setLayoutProperty("sat", "visibility", "visible"); labelsOnImagery(map, true); }
-    };
-    list.addEventListener("click", e => { const li = e.target.closest("li"); if (li) fly(li.dataset.id); });
-    list.addEventListener("keydown", e => { if (e.key === "Enter") { const li = e.target.closest("li"); if (li) fly(li.dataset.id); } });
+    list.addEventListener("click", e => { const li = e.target.closest("li"); if (li) select(li.dataset.id); });
+    list.addEventListener("keydown", e => { if (e.key === "Enter") { const li = e.target.closest("li"); if (li) select(li.dataset.id); } });
     return map;
   }
   function bbox(g) {

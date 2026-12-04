@@ -190,3 +190,16 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
 @media (min-width: 761px) {
   .stage .timeline { left: calc(230px + 50%); width: min(460px, calc(100% - 520px)); }
 }
+.bars figcaption { display: flex; justify-content: space-between; gap: 6px; }
+
+/* explorer bubbles */
+.bubkey { display: flex !important; align-items: flex-end; gap: 14px; margin: 4px 0 6px !important; }
+.bub { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+.bub i { display: block; border-radius: 50%; background: #dff07c; border: 1px solid var(--dev); }
+.ramp { display: inline-block; width: 46px; height: 10px; border-radius: 2px; border: 1px solid var(--dev); background: linear-gradient(90deg, #e9e9e2, #dff07c, var(--farm)); }
+.ghost { font: inherit; font-size: 13px; justify-self: start; background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.list li.sel { background: #f4e6ee; box-shadow: inset 3px 0 0 #ff4f9a; }
+.pulse { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #ff4f9a; box-shadow: 0 0 0 2px rgba(255,255,255,.8); animation: pulse 1.6s ease-out infinite; pointer-events: none; }
+@keyframes pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.hovertip .maplibregl-popup-content { padding: 4px 8px; font-size: 12px; }
+.bridge { font-style: italic; color: var(--ink); border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 12px !important; }
