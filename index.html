@@ -6,7 +6,7 @@
 <title>Land Before the Server Farm</title>
 <meta name="description" content="What the ground beneath 644 mapped U.S. data-center sites was before it became developed, 1985–2024.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="story.css?v=37">
+<link rel="stylesheet" href="story.css?v=38">
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +23,7 @@
   <section class="hero">
     <p class="kicker">Visual investigation · Land cover · 1985–2024</p>
     <h1>Server farms are built on farms.</h1>
-    <p class="dek">An analysis of four decades of satellite land-cover records beneath 644 mapped U.S. data-center sites finds that the ground they most often replaced was farmland, and that once built, they seal that ground more completely than the suburbs that came before them.</p>
+    <p class="dek">An analysis of four decades of satellite land-cover records beneath 644 mapped U.S. data-center sites finds that the ground they most often replaced was farmland: land that draws on the same limited water, power and open space the data centers now compete for. Once built, they seal that ground more completely than the suburbs that came before them.</p>
     <dl class="meta">
       <div><dt>Published</dt><dd>November 2026</dd></div>
       <div><dt>Scope</dt><dd>644 mapped sites (132 campus outlines, 512 building sites), contiguous U.S.</dd></div>
@@ -124,7 +124,7 @@
         <p class="num">Electricity</p>
         <h2>Six in ten mapped hectares lie where the grid is rated at high risk of shortfalls</h2>
         <p>In January 2026 the North American Electric Reliability Corporation rated 13 of its 23 assessment areas at elevated or high risk of electricity shortfalls by 2030, and named data centers as the main driver of new demand. Of the 644 mapped sites, <b><span data-ex="grid_high.sites">396</span></b>, holding <b>60 percent</b> of their land, lie in regions rated <span class="sw" style="background:var(--risk-hi)"></span>high risk.</p>
-        <p>PJM, the grid operator serving Northern Virginia, holds 215 of them. MISO, which serves Altoona, is rated high risk from 2028.</p>
+        <p>PJM, the grid operator serving Northern Virginia, holds 215 of them. MISO, which serves Altoona, is rated high risk from 2028. Meeting that demand also reaches farmland: American Farmland Trust projects that 83 percent of new U.S. solar built by 2040 could be sited on agricultural land, almost half of it on the most productive ground.</p>
         <p class="small">Ratings show the highest level each area reaches in 2026–2030 (NERC, 2025 Long-Term Reliability Assessment). Boundaries are approximated from EPA eGRID subregions.</p>
         <p class="bridge">Water draws a different map.</p>
       </article>
@@ -133,7 +133,7 @@
         <p class="num">Water</p>
         <h2>Nearly four in ten mapped hectares lie in watersheds already under high water stress</h2>
         <p>The World Resources Institute’s Aqueduct index compares the water withdrawn in each watershed with the water renewably available there. <b><span data-ex="water_high.sites">255</span> sites</b>, covering <b>38 percent</b> of the mapped land, stand where withdrawals already exceed 40 percent of supply. They run from Arizona and New Mexico to Quincy, Washington, and include part of Northern Virginia.</p>
-        <p><b><span data-ex="both.sites">156</span> sites</b>, a fifth of the mapped land, face both high grid risk and high water stress.</p>
+        <p>Farms draw on the same supply. Irrigation withdrew 118 billion gallons a day in 2015, more than a third of all U.S. water withdrawals, according to the U.S. Geological Survey. Of the farmland converted beneath mapped data centers, <b>30 percent</b> lay in watersheds already under high or extremely high stress. <b><span data-ex="both.sites">156</span> sites</b>, a fifth of the mapped land, face both high grid risk and high water stress.</p>
         <p class="small">WRI Aqueduct 4.0 baseline water stress, by HydroBASINS level-6 watershed. Sites are assigned by the location of their outline’s interior point.</p>
         <p class="bridge">Where they are built, data centers also change the ground itself. The largest cluster, in Northern Virginia, shows how.</p>
       </article>
@@ -160,13 +160,13 @@
         <p class="small">Frames show one example of each use at the same 1.2-kilometre scale (USDA NAIP). The data center and the subdivision were both pasture in 2012; the warehouse site was wooded.</p>
       </article>
 
-      <article class="step" data-step="end" data-title="The atlas">
-        <p class="num">The atlas</p>
-        <h2>Data centers are not the largest consumers of farmland, but they are among the most complete</h2>
-        <p>The pattern holds across the mapped inventory. Open ground, most often farmland, has been converted largely to roof and pavement, and half of it was first recorded as developed in 2018 or later. Each dot represents a real location, and the map that follows allows each of the 644 sites to be examined individually.</p>
+      <article class="step" data-step="end" data-title="Constrained land">
+        <p class="num">Conclusion</p>
+        <h2>Data centers and farms are competing for the same limited land, water and power</h2>
+        <p>Data centers favour the ground that also suits farming: flat, cleared land near roads, transmission lines and water. Across the 644 mapped sites, a third of the land had been farmland, three-fifths lies where the grid is rated at high risk of shortfalls, and nearly two-fifths lies in water-stressed watersheds. Once built, a data center seals its ground more completely than a subdivision does.</p>
+        <p>The findings point toward more deliberate development and preservation: steering new campuses onto land that is already built, as 9 percent of the mapped land already was in 1985; matching cooling systems to local water supply; keeping prime farmland in production; and managing the unsealed share of each campus as grassland rather than mown buffer.</p>
         <button class="cta" data-tab="map">Open the map →</button>
-        <p class="bridge">A next line of inquiry is the grid build-out itself: the transmission lines and substations now planned across farmland to serve these sites.</p>
-        <p class="small">The first year a cell is recorded as developed is not a construction date, and a change in cover beneath a site does not by itself establish that the data center caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
+        <p class="small">Each dot represents a real location, and the map allows each site to be examined with its grid region and water stress. The first year a cell is recorded as developed is not a construction date, and a change in cover beneath a site does not by itself establish that the data center caused it. See <a href="#methods" data-tab="methods">Methods</a>.</p>
       </article>
     </div>
   </div>
@@ -219,6 +219,7 @@
   <p><b>Crops or grass.</b> For farmland cells converted 2009–2022, the USDA Cropland Data Layer (via Microsoft Planetary Computer) for the year before development was sampled at each cell centre. Corn and soybeans make up 76% of those cells near Altoona and 83% near Omaha; around Loudoun the most common class is grass/pasture. This check covers the campus outlines only.</p>
   <p><b>Scale.</b> One American football field including end zones (360 × 160 ft) is 0.535 ha, so a hectare is about 1.9 fields. Central Park is 341 ha. The fields drawn on the Altoona campus are whole tiles that fit inside the IM3 outline, so they undercount its area. The Altoona frames are USDA NAIP 2011 and 2025.</p>
   <p><b>National comparison.</b> American Farmland Trust, <i>Farms Under Threat: The State of the States</i> (2020): about 11 million acres (≈4.5 million ha) of agricultural land converted 2001–2016, nearly 7 million acres to low-density residential. AFT combines land cover with Census housing density, so the comparison is one of order of magnitude.</p>
+  <p><b>Farms and the same resources.</b> Irrigation withdrawals (118 billion gallons a day of 322 in total, 2015) are from the U.S. Geological Survey, <i>Estimated Use of Water in the United States in 2015</i> (Circular 1441). The solar projection is from American Farmland Trust, <i>Farms Under Threat 2040: Choosing an Abundant Future</i> (2022), which assumes 2020-era policy and market conditions. The share of converted farmland in high-stress watersheds uses the same site assignment as the water-stress layer.</p>
   <p><b>Power and water at Altoona.</b> Transmission lines, substations, power plants, waterways, water bodies and water towers within about 12 km of the campus come from OpenStreetMap (Overpass extract, 4 December 2026), so coverage depends on local mapping. Electricity use (1,585,392 MWh in 2024; 980,000 MWh in 2020) and water withdrawal (242 megalitres in 2024) are Meta’s own figures for the Altoona site, from its 2025 Environmental Data Index. The household comparison uses the U.S. Energy Information Administration’s average residential consumption of about 10,800 kWh a year.</p>
   <p><b>Greenness.</b> Median summer (15 June–15 September) NDVI from Landsat 5, 7, 8 and 9 Collection 2 surface reflectance in Google Earth Engine, with clouds, shadow and snow masked. OLI values are adjusted to the earlier sensors with Roy et al. (2016). The map shows the fall in NDVI between 1995–99 and 2022–24 where the ground was vegetated before (NDVI above 0.3) and is not surface water (JRC Global Surface Water). Parcel figures are area means over Loudoun’s data-center, warehouse and subdivision parcels; “substantial loss” is a fall of more than 0.15. The chart is a three-year running mean. NDVI measures green cover, not habitat quality: lawns, pasture and crops all score green.</p>
   <p><b>Grid reliability risk.</b> NERC’s 2025 Long-Term Reliability Assessment (January 2026) rates each assessment area high, elevated or normal risk of resource shortfalls; the map shows the highest rating in 2026–2030 (Figure 1 and Table 1). NERC publishes no boundaries, so areas were rebuilt from EPA eGRID 2023 subregions and split by state where a subregion straddles two areas (Virginia to PJM, the Carolinas to SERC-East; Nebraska and Kansas to SPP; Idaho, Nevada and Utah to WECC-Basin). Boundaries are approximate.</p>
@@ -232,6 +233,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="story.js?v=37"></script>
+<script src="story.js?v=38"></script>
 </body>
 </html>
