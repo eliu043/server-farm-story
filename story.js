@@ -40,9 +40,9 @@
   Promise.all([
     load("data/story.json"), load("data/dots.json"), load("data/cells.geojson"),
     load("data/campuses.geojson"), load("data/regions.geojson"),
-    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"), load("data/eco.json"),
-  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, eco]) => {
-    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, eco };
+    load("data/loudoun.json"), load("data/loudoun_uses.geojson"), load("img/frames.json"), load("img/altoona.json"), load("data/species.json"),
+  ]).then(([story, dots, cells, campuses, regions, lou, louUses, frames, altoona, species]) => {
+    const D = { story, dots, cells, campuses, regions, lou, louUses, frames, altoona, species };
     initTabs(D);
     initStory(D);
   }).catch(err => {
@@ -174,6 +174,7 @@
     const frameBox = document.getElementById("frames");
     const single = initSingle(D.altoona);
     const ecoView = initEco(D);
+    let scaleView = { show() {} };
     const louB = bbox2(D.louUses);
     const altoona = D.campuses.features.find(f => f.properties.id === D.altoona.id);
     const altB = bbox(altoona.geometry);
@@ -205,6 +206,8 @@
         layout: { visibility: "none" },
         paint: { "fill-extrusion-color": COL.dc, "fill-extrusion-opacity": 0.85, "fill-extrusion-height": 0,
           "fill-extrusion-height-transition": { duration: 350 } } });
+      scaleView = initScaleSquares(map, D.altoona.center, () => current === "tiny", on => {
+        map.setLayoutProperty("sat", "visibility", on ? "visible" : "none"); labelsOnImagery(map, on); });
       ["cells", "campus-line", "regions"].forEach(id => setOpacity(map, id, 0));
       campusPopup(map);
       ready = true;
@@ -224,7 +227,7 @@
       if (step === current) return;
       const prev = current; current = step;
       stopPlay();
-      const onSat = ["altoona", "scale", "lou"].includes(step);
+      const onSat = ["altoona", "scale", "lou"].includes(step) || (step === "tiny" && prev === "scale");
       const isLou = step === "sealed";
       setOpacity(map, "lou", isLou ? 1 : 0);
       frameBox.hidden = step !== "sealed";
@@ -233,6 +236,7 @@
       single.show(step === "altoona", prev === "where" ? 3400 : 300);
       ecoView.show(step === "eco");
       tl.hidden = step !== "lou";
+      if (step !== "tiny") scaleView.show(false);
       map.setLayoutProperty("cells3d", "visibility", step === "lou" ? "visible" : "none");
       map.setLayoutProperty("sat", "visibility", onSat ? "visible" : "none");
       labelsOnImagery(map, onSat);
@@ -260,8 +264,10 @@
         dotsLayer.to({ mode: "map", show: ["farm", "wood"], alpha: 0.9 });
         legend.innerHTML = legendHTML(["farm", "wood"]) + `<div><span class="sw" style="background:${COL.farm};opacity:.7;border:1px solid ${COL.dev}"></span>Converted per 50 km cell</div>`;
       } else if (step === "tiny") {
-        veil.style.opacity = 1;
-        dotsLayer.to({ mode: "tiny", show: ["farm"], alpha: 1 });
+        // zoom out from the Altoona fields: first the 2,280 one-hectare tiles, then national farmland loss
+        veil.style.opacity = 0;
+        dotsLayer.to({ mode: "map", show: [], alpha: 0 });
+        scaleView.show(true, prev === "scale");
         legend.innerHTML = `<div><span class="sw farm" style="border-radius:1px"></span>Farmland under mapped data centers, 1985–2024</div>
           <div><span class="sw" style="background:${COL.sub};border-radius:1px"></span>Converted to low-density housing, 2001–2016</div>
           <div><span class="sw" style="background:#e4e2da;border-radius:1px"></span>Converted to other development, 2001–2016</div>`;
@@ -410,25 +416,112 @@
     } };
   }
 
-  // open-ground networks: two exemplar parcels, patches and 90 m links drawn over the aerial frames
+  // true-scale squares centred on Altoona: all data-center farmland (tiled in hectares) inside U.S. farmland loss 2001–2016
+  function initScaleSquares(map, [lon0, lat0], still, setSat) {
+    const kmLat = 110.574, kmLon = km => km / (111.32 * Math.cos(lat0 * Math.PI / 180));
+    const dcKm = Math.sqrt(TINY.dc / 100), bigKm = Math.sqrt(TINY.all / 100), ldrKm = bigKm * TINY.ldr / TINY.all;
+    const x0 = lon0 - kmLon(dcKm) / 2, y0 = lat0 + dcKm / kmLat / 2; // shared top-left corner
+    const rect = (wKm, hKm, dyKm = 0) => { const a = x0, b = x0 + kmLon(wKm), t = y0 - dyKm / kmLat, u = t - hKm / kmLat;
+      return { type: "Polygon", coordinates: [[[a, t], [b, t], [b, u], [a, u], [a, t]]] }; };
+    const n = Math.round(dcKm * 10), lines = [];
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + kmLon(i / 10), y = y0 - i / 10 / kmLat;
+      lines.push([[x, y0], [x, y0 - dcKm / kmLat]], [[x0, y], [x0 + kmLon(dcKm), y]]);
+    }
+    const fc = { type: "FeatureCollection", features: [
+      { type: "Feature", properties: { k: "big" }, geometry: rect(bigKm, bigKm) },
+      { type: "Feature", properties: { k: "ldr" }, geometry: rect(bigKm, ldrKm, bigKm - ldrKm) },
+      { type: "Feature", properties: { k: "dc" }, geometry: rect(dcKm, dcKm) } ] };
+    map.addSource("sq", { type: "geojson", data: fc });
+    map.addSource("sqgrid", { type: "geojson", data: { type: "Feature", geometry: { type: "MultiLineString", coordinates: lines } } });
+    const T = { duration: 900 };
+    map.addLayer({ id: "sq-fill", type: "fill", source: "sq", layout: { visibility: "none" },
+      paint: { "fill-color": ["match", ["get", "k"], "dc", COL.farm, "ldr", COL.sub, "#d9d6cc"], "fill-opacity": 0, "fill-opacity-transition": T } });
+    map.addLayer({ id: "sq-line", type: "line", source: "sq", layout: { visibility: "none" },
+      paint: { "line-color": COL.dev, "line-width": ["match", ["get", "k"], "dc", 1.5, 1], "line-opacity": 0, "line-opacity-transition": T } });
+    map.addLayer({ id: "sq-grid", type: "line", source: "sqgrid", layout: { visibility: "none" },
+      paint: { "line-color": COL.dev, "line-width": 0.5, "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0, 11, 0.45] } });
+    const label = (html, lngLat, anchor) => { const el = document.createElement("div"); el.className = "sqlabel"; el.innerHTML = html;
+      return new maplibregl.Marker({ element: el, anchor }).setLngLat(lngLat); };
+    const L = {
+      dc: label("<b>All farmland under mapped data centers</b>2,280 ha, 1985–2024 · each tile is 1 ha", [x0 + kmLon(dcKm), y0 - dcKm / kmLat / 2], "left"),
+      big: label("<b>U.S. farm and ranch land developed, 2001–2016</b>≈4.5 million ha (American Farmland Trust)", [x0 + kmLon(bigKm / 2), y0 - bigKm * 0.28 / kmLat], "center"),
+      ldr: label("<b>of which low-density housing</b>≈2.8 million ha", [x0 + kmLon(bigKm / 2), y0 - (bigKm - ldrKm / 2) / kmLat], "center"),
+    };
+    const vis = v => ["sq-fill", "sq-line", "sq-grid"].forEach(id => map.setLayoutProperty(id, "visibility", v ? "visible" : "none"));
+    const stage = k => {
+      map.setPaintProperty("sq-fill", "fill-opacity", ["match", ["get", "k"], "dc", 0.85, "ldr", k > 1 ? 0.6 : 0, k > 1 ? 0.55 : 0]);
+      map.setPaintProperty("sq-line", "line-opacity", ["match", ["get", "k"], "dc", 1, k > 1 ? 0.8 : 0]);
+      L.dc.addTo(map); if (k > 1) { L.big.addTo(map); L.ldr.addTo(map); } else { L.big.remove(); L.ldr.remove(); }
+    };
+    const bigBounds = [[x0, y0 - bigKm / kmLat], [x0 + kmLon(bigKm), y0]];
+    let on = false;
+    return { show(v, animate) {
+      if (v === on) return; on = v;
+      if (!v) { vis(false); Object.values(L).forEach(m => m.remove()); return; }
+      vis(true); stage(1);
+      const far = () => { const c = map.cameraForBounds(bigBounds, { padding: storyPadding(40) });
+        return { center: c.center, zoom: c.zoom, pitch: 0, bearing: 0 }; };
+      if (!animate) { setSat(false); stage(2); map.jumpTo(far()); return; }
+      map.flyTo({ center: [lon0, lat0], zoom: 11.6, pitch: 0, bearing: 0, duration: 2600, essential: true });
+      map.once("moveend", () => {
+        if (!still()) return;
+        setTimeout(() => {
+          if (!still()) return;
+          setSat(false); stage(2);
+          map.flyTo({ ...far(), duration: 4200, curve: 1.2, essential: true });
+        }, 900);
+      });
+    } };
+  }
+
+  // species networks: every species recorded on data-center parcels vs an equal area of subdivisions (GBIF)
+  const GROUP_COL = { birds: "#3b7dd8", plants: "#5fa83a", insects: "#e0a019", mammals: "#a0522d",
+    "reptiles & amphibians": "#14a39a", fungi: "#b04fb5", other: "#9a9a92" };
   function initEco(D) {
-    const E = D.eco, box = document.getElementById("eco"), grid = document.getElementById("ecoGrid");
-    const name = { data_center: "Data center", suburb: "Subdivision" }, col = { data_center: COL.dc, suburb: COL.sub };
-    const cellF = 30 / 1200;
-    grid.innerHTML = ["data_center", "suburb"].map(u => {
-      const x = E.exemplars[u];
-      const sealed = x.sealed.map(([a, b]) => `<rect x="${(a - cellF / 2).toFixed(4)}" y="${(b - cellF / 2).toFixed(4)}" width="${cellF}" height="${cellF}"/>`).join("");
-      const edges = x.edges.map(([i, j], k) => { const [a, b] = x.nodes[i].p, [c, d] = x.nodes[j].p;
-        return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" pathLength="1" style="transition-delay:${(0.6 + 0.12 * k).toFixed(2)}s"/>`; }).join("");
-      const nodes = x.nodes.map((n, k) => `<circle cx="${n.p[0]}" cy="${n.p[1]}" r="${(0.008 + 0.012 * Math.sqrt(n.ha)).toFixed(4)}" style="transition-delay:${(0.1 + 0.05 * k).toFixed(2)}s"/>`).join("");
-      return `<figure><div class="pic"><img src="img/${x.image}" alt="${name[u]} exemplar, NAIP 2025">
-          <svg viewBox="0 0 1 1" preserveAspectRatio="none"><g class="sealed">${sealed}</g><g class="links">${edges}</g><g class="nodes">${nodes}</g></svg></div>
-        <figcaption><span class="sw" style="background:${col[u]};border-radius:1px"></span>${name[u]}<span class="note"><b>${x.nodes.length}</b> open patch${x.nodes.length === 1 ? "" : "es"} · <b>${x.edges.length}</b> link${x.edges.length === 1 ? "" : "s"}</span></figcaption></figure>`;
-    }).join("");
-    const P = E.per_use, order = ["data_center", "warehouse", "suburb"], mx = Math.max(...order.map(u => P[u].links_per_10ha));
-    document.getElementById("ecoBars").innerHTML = order.map(u =>
-      `<div class="row"><span>${USE_LABEL[u]}</span><span class="bar"><span style="width:${100 * P[u].links_per_10ha / mx}%;background:${USE_COL()[u]}"></span></span><b>${P[u].links_per_10ha.toFixed(1)}</b></div>`).join("") +
-      `<div class="key"><span>Links between open patches per 10 ha, all Loudoun parcels · ${Math.round(P.suburb.unsealed_linked_pct)}% of subdivision open ground is linked, ${Math.round(P.data_center.unsealed_linked_pct)}% on data-center parcels</span></div>`;
+    const S = D.species, box = document.getElementById("eco"), grid = document.getElementById("ecoGrid");
+    const groups = S.groups, A = (2 * Math.PI) / groups.length;
+    const tree = (key, title) => {
+      const net = S.network[key], sm = S.summary[key];
+      const C = 250, R0 = 62, parts = [], leaves = [];
+      groups.forEach((g, gi) => {
+        const th = -Math.PI / 2 + gi * A, list = net[g] || [];
+        const gx = C + R0 * Math.cos(th), gy = C + R0 * Math.sin(th);
+        parts.push(`<line class="br" x1="${C}" y1="${C}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${GROUP_COL[g]}" pathLength="1" style="transition-delay:${(0.1 * gi).toFixed(2)}s"/>`);
+        // fan the species out in rings inside the group's wedge
+        let ring = 0, placed = 0;
+        list.forEach(([name, n], i) => {
+          let r = 92 + ring * 13, cap = Math.max(3, Math.floor((A * 0.86 * r) / 11));
+          if (placed >= cap) { ring++; placed = 0; r = 92 + ring * 13; cap = Math.max(3, Math.floor((A * 0.86 * r) / 11)); }
+          const a = th + (cap === 1 ? 0 : (placed / (cap - 1) - 0.5) * A * 0.86);
+          placed++;
+          const x = C + r * Math.cos(a), y = C + r * Math.sin(a), d = (0.6 + 0.1 * gi + 0.004 * i).toFixed(2);
+          parts.push(`<line class="tw" x1="${gx.toFixed(1)}" y1="${gy.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GROUP_COL[g]}" pathLength="1" style="transition-delay:${d}s"/>`);
+          leaves.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.6 + 0.9 * Math.log10(n + 1)).toFixed(2)}" fill="${GROUP_COL[g]}" style="transition-delay:${d}s"><title>${name} · ${n} record${n > 1 ? "s" : ""}</title></circle>`);
+        });
+        const lx = C + (R0 + 8) * Math.cos(th), ly = C + (R0 + 8) * Math.sin(th);
+        parts.push(`<circle class="gn" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="4" fill="${GROUP_COL[g]}"/>`);
+        parts.push(`<text class="gl" x="${(C + 34 * Math.cos(th)).toFixed(1)}" y="${(C + 34 * Math.sin(th) + 3).toFixed(1)}" text-anchor="middle">${list.length}</text>`);
+      });
+      return `<figure><svg viewBox="0 0 500 500" role="img" aria-label="${title}: ${sm.species} species recorded">
+          ${parts.join("")}${leaves.join("")}<circle class="hub" cx="${C}" cy="${C}" r="20"/>
+          <text class="hubt" x="${C}" y="${C + 4}" text-anchor="middle">${sm.species}</text></svg>
+        <figcaption><b>${title}</b><span class="note">${fmt(sm.ha)} ha · ${sm.units} units · ${fmt(sm.records)} records · ${sm.species} species</span></figcaption></figure>`;
+    };
+    grid.innerHTML = tree("data_center", "Data-center parcels") + tree("suburb_equal_area", "Subdivisions, same area");
+    document.getElementById("ecoKey").innerHTML = groups.map(g => `<span><span class="sw" style="background:${GROUP_COL[g]}"></span>${g}</span>`).join("");
+    const sm = S.summary, dc = sm.data_center, sb = sm.suburb_equal_area;
+    const row = (label, a, b, fmtv = fmt) => { const m = Math.max(a, b);
+      return `<div class="pair"><span class="lab">${label}</span>
+        <div class="row"><span>Data centers</span><span class="bar"><span style="width:${100 * a / m}%;background:${COL.dc}"></span></span><b>${fmtv(a)}</b></div>
+        <div class="row"><span>Subdivisions</span><span class="bar"><span style="width:${100 * b / m}%;background:${COL.sub}"></span></span><b>${fmtv(b)}</b></div></div>`; };
+    document.getElementById("ecoBars").innerHTML = row("Records, 2010–2025", dc.records, sb.records) + row("Species recorded", dc.species, sb.species) +
+      row(`Species expected at equal effort (${fmt(sm.rarefied_to_records)} records)`, dc.rarefied_species, sb.rarefied_species, v => fmt(Math.round(v)));
+    document.querySelectorAll("[data-sp]").forEach(el => {
+      const [k, f] = el.dataset.sp.split(".");
+      const v = f === "units" ? sm[k][f] : sm[k][f];
+      el.textContent = typeof v === "number" ? fmt(v) : v;
+    });
     let t = null;
     return { show(on) {
       if (on === !box.hidden && on === box.classList.contains("grow")) return;
@@ -666,6 +759,7 @@
       <div style="margin-top:6px">${p.ha} ha mapped · <b>${p.farm}</b> ha (${pf}%) farmland, <b>${p.wood}</b> ha woodland before development</div>
       ${p.year && p.year !== "null" ? `<div>Median first developed year: ${p.year}</div>` : ""}`;
   }
+  const gbifTiles = taxonKey => "https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@2x.png?srs=EPSG:3857&bin=hex&hexPerTile=48&style=purpleYellow-noborder.poly&year=2010,2025" + (taxonKey ? "&taxonKey=" + taxonKey : "");
   function initExplorer(D) {
     const map = new maplibregl.Map({ container: "explore", style: STYLE, bounds: US,
       fitBoundsOptions: { padding: 30 }, dragRotate: false, attributionControl: { compact: true } });
@@ -692,6 +786,9 @@
     map.on("load", () => {
       addData(map, D, { regionsMaxZoom: 0 });
       map.setLayoutProperty("regions", "visibility", "none");
+      map.addSource("gbif", { type: "raster", tileSize: 512, tiles: [gbifTiles("")],
+        attribution: "Biodiversity records © GBIF.org" });
+      map.addLayer({ id: "gbif", type: "raster", source: "gbif", layout: { visibility: "none" }, paint: { "raster-opacity": 0.75 } }, "cells");
       map.addLayer({ id: "campus-sel", type: "line", source: "campuses", filter: ["==", ["get", "id"], ""],
         paint: { "line-color": "#ff4f9a", "line-width": 3 } });
       map.addSource("sites", { type: "geojson", data: pts, cluster: true, clusterMaxZoom: 10, clusterRadius: 26,
@@ -743,6 +840,9 @@
     pop.on("close", () => { if (selected) { marker.remove(); map.setFilter("campus-sel", ["==", ["get", "id"], ""]); selected = null;
       list.querySelectorAll("li.sel").forEach(li => li.classList.remove("sel")); } });
 
+    const bio = document.getElementById("bio"), bioBox = document.getElementById("bioBox"), taxon = document.getElementById("bioTaxon");
+    bio.addEventListener("change", () => { bioBox.hidden = !bio.checked; map.setLayoutProperty("gbif", "visibility", bio.checked ? "visible" : "none"); });
+    taxon.addEventListener("change", () => map.getSource("gbif").setTiles([gbifTiles(taxon.value)]));
     const sat = document.getElementById("sat");
     sat.addEventListener("change", () => { map.setLayoutProperty("sat", "visibility", sat.checked ? "visible" : "none"); labelsOnImagery(map, sat.checked); });
     document.getElementById("resetView").addEventListener("click", () => { pop.remove(); map.fitBounds(US, { padding: 30, duration: 1400 }); });

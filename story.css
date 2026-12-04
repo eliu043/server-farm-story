@@ -224,3 +224,25 @@ input[type=search] { width: 100%; font: inherit; font-size: 14px; padding: 8px 1
   .eco { left: 12px; right: 12px; top: 12px; bottom: auto; }
   .eco-grid { gap: 8px; }
 }
+.biobox { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.biobox[hidden] { display: none; }
+.biobox select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.bioramp { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.bioramp i { width: 70px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, #5e0a6e, #b0337b, #f08a4b, #fde725); }
+.sqlabel { font-size: 12px; line-height: 1.35; background: rgba(251,251,248,.92); border: 1px solid var(--rule); border-radius: 3px; padding: 4px 7px; margin-left: 8px; max-width: 230px; pointer-events: none; }
+.sqlabel b { display: block; font-weight: 600; }
+.eco-grid svg { width: 100%; height: auto; display: block; }
+.eco-grid figure { margin: 0; }
+.eco-grid figcaption { font-size: 13px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.eco-grid figcaption .note { font-size: 12px; color: var(--muted); }
+.eco .br { stroke-width: 2.2; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .5s ease-out; }
+.eco .tw { stroke-width: .5; opacity: .45; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s ease-out; }
+.eco svg circle:not(.hub):not(.gn) { opacity: 0; transition: opacity .4s; }
+.eco .hub { fill: var(--ink); }
+.eco .hubt { fill: var(--paper); font-size: 12px; font-weight: 600; }
+.eco .gl { font-size: 10px; fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
+.eco.grow .br, .eco.grow .tw { stroke-dashoffset: 0; }
+.eco.grow svg circle { opacity: 1 !important; }
+.ecokey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.effort .pair { display: grid; gap: 3px; margin-bottom: 6px; }
+.effort .lab { font-size: 12px; color: var(--muted); }
